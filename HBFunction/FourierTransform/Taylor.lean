@@ -8,10 +8,7 @@ module
 public import Mathlib.Analysis.Complex.TaylorSeries
 public import Mathlib.Analysis.Complex.Liouville
 public import Mathlib.Analysis.Complex.LocallyUniformLimit
-public import Mathlib.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Analytic.Uniqueness
-public import Mathlib.Analysis.Normed.Algebra.Exponential
-public import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
 # Taylor coefficients at the origin

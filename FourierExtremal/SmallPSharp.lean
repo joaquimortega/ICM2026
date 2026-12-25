@@ -93,12 +93,6 @@ private noncomputable def hornerInt (b : ℝ) : ℕ → List ℝ → ℝ
   | _, [] => 0
   | k, a :: l => a * b ^ (2 * k + 1) / (2 * k + 1) + hornerInt b (k + 1) l
 
-/-- Polynomials are continuous. -/
-private lemma continuous_hornerEval (l : List ℝ) : Continuous (hornerEval l) := by
-  induction l with
-  | nil => exact continuous_const
-  | cons a l ih => exact continuous_const.add (continuous_id.mul ih)
-
 /-- The series of `(1 - x) log (1 - x) + (1 + x) log (1 + x)`. -/
 private lemma hasSum_mul_log_add {x : ℝ} (h : |x| < 1) :
     HasSum (fun n : ℕ ↦ x ^ (2 * n + 2) / ((n + 1) * (2 * n + 1)))
@@ -135,7 +129,8 @@ private lemma hasSum_mul_log_sub {x : ℝ} (h : |x| < 1) (h0 : x ≠ 0) :
         ∑ i ∈ Finset.range 1, x⁻¹ * (2 * (1 / (2 * (i : ℝ) + 1)) * x ^ (2 * i + 1))) := by
     rw [show 1 - x ^ 2 = (1 - x) * (1 + x) by ring,
       Real.log_mul (by linarith [hx.2]) (by linarith [hx.1])]
-    simp
+    simp only [Finset.range_one, one_div, Finset.sum_singleton, CharP.cast_eq_zero, mul_zero,
+      zero_add, inv_one, mul_one, pow_one]
     field_simp
     ring
   rw [e]

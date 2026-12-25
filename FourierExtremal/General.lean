@@ -163,6 +163,102 @@ private lemma zeroCount_eq_of_simple (hf : Differentiable ℂ f) (hd : ∀ z, f 
     finsum_mem_coe_finset]
   simp
 
+/-- If the zeros of `f` are the simple zeros `s (n + 1) > 0` and `-r (n + 1) < 0`, there are `n` of
+them between `0` and a point of `(s n, s (n + 1))`. -/
+private lemma zerosBetween_eq_of_mem_Ioo_pos (hf : Differentiable ℂ f)
+    (hd : ∀ z, f z = 0 → deriv f z ≠ 0) {s r : ℕ → ℝ} (hs : StrictMono s) (hr : StrictMono r)
+    (hs0 : s 0 = 0) (hr0 : r 0 = 0)
+    (hz : ∀ z : ℂ, f z = 0 ↔ ∃ n : ℕ, z = s (n + 1) ∨ z = -r (n + 1)) {n : ℕ} {x : ℝ}
+    (hx : x ∈ Ioo (s n) (s (n + 1))) : zerosBetween f x = n := by
+  have hx0 : 0 < x := (hs0 ▸ hs.monotone (Nat.zero_le n)).trans_lt hx.1
+  refine zeroCount_eq_of_simple hf hd (a := fun k ↦ s (k + 1))
+    (hs.injective.comp Nat.succ_injective) n ?_
+  ext t
+  rw [uIoc_of_le hx0.le]
+  constructor
+  · rintro ⟨ht, htz⟩
+    obtain ⟨k, hk | hk⟩ := (hz _).1 htz
+    · have e : t = s (k + 1) := by exact_mod_cast hk
+      refine ⟨k, ?_, e.symm⟩
+      have : s (k + 1) < s (n + 1) := by linarith [ht.2, hx.2]
+      exact Nat.succ_lt_succ_iff.1 (hs.lt_iff_lt.1 this)
+    · have e : t = -r (k + 1) := by exact_mod_cast hk
+      have : 0 ≤ r (k + 1) := hr0 ▸ hr.monotone (Nat.zero_le _)
+      linarith [ht.1]
+  · rintro ⟨k, hk, rfl⟩
+    have h1 : s (k + 1) ≤ s n := hs.monotone (Nat.succ_le_of_lt hk)
+    have h2 : 0 < s (k + 1) := hs0 ▸ hs k.succ_pos
+    exact ⟨⟨h2, by linarith [hx.1]⟩, (hz _).2 ⟨k, Or.inl rfl⟩⟩
+
+/-- The same count between `0` and a point of `(-r (n + 1), -r n)`. -/
+private lemma zerosBetween_eq_of_mem_Ioo_neg (hf : Differentiable ℂ f)
+    (hd : ∀ z, f z = 0 → deriv f z ≠ 0) {s r : ℕ → ℝ} (hs : StrictMono s) (hr : StrictMono r)
+    (hs0 : s 0 = 0) (hr0 : r 0 = 0)
+    (hz : ∀ z : ℂ, f z = 0 ↔ ∃ n : ℕ, z = s (n + 1) ∨ z = -r (n + 1)) {n : ℕ} {x : ℝ}
+    (hx : x ∈ Ioo (-r (n + 1)) (-r n)) : zerosBetween f x = n := by
+  have hx0 : x < 0 := by
+    have : 0 ≤ r n := hr0 ▸ hr.monotone (Nat.zero_le n)
+    linarith [hx.2]
+  refine zeroCount_eq_of_simple hf hd (a := fun k ↦ -r (k + 1))
+    (neg_injective.comp (hr.injective.comp Nat.succ_injective)) n ?_
+  ext t
+  rw [uIoc_of_ge hx0.le]
+  constructor
+  · rintro ⟨ht, htz⟩
+    obtain ⟨k, hk | hk⟩ := (hz _).1 htz
+    · have e : t = s (k + 1) := by exact_mod_cast hk
+      have : 0 < s (k + 1) := hs0 ▸ hs k.succ_pos
+      linarith [ht.2]
+    · have e : t = -r (k + 1) := by exact_mod_cast hk
+      refine ⟨k, ?_, e.symm⟩
+      have : r (k + 1) < r (n + 1) := by linarith [ht.1, hx.1]
+      exact Nat.succ_lt_succ_iff.1 (hr.lt_iff_lt.1 this)
+  · rintro ⟨k, hk, rfl⟩
+    have h1 : r (k + 1) ≤ r n := hr.monotone (Nat.succ_le_of_lt hk)
+    have h2 : 0 < r (k + 1) := hr0 ▸ hr k.succ_pos
+    exact ⟨⟨by linarith [hx.2], by linarith⟩, (hz _).2 ⟨k, Or.inr (Complex.ofReal_neg _)⟩⟩
+
+open scoped Pointwise in
+/-- The integrals over the intervals `(-r (n + 1), -r n]` and `(s n, s (n + 1)]`, which cover the
+real line, add up to the integral over `ℝ`. -/
+private lemma hasSum_integral_union_Ioc {F : ℝ → ℝ} (hF : Integrable F) {s r : ℕ → ℝ}
+    (hs : Monotone s) (hr : Monotone r) (hs0 : s 0 = 0) (hr0 : r 0 = 0)
+    (hst : Tendsto s atTop atTop) (hrt : Tendsto r atTop atTop) :
+    HasSum (fun n ↦ (∫ x in Ioc (-r (n + 1)) (-r n), F x) + ∫ x in Ioc (s n) (s (n + 1)), F x)
+      (∫ x, F x) := by
+  set A : ℕ → Set ℝ := fun n ↦ Ioc (-r (n + 1)) (-r n) with hA
+  set B : ℕ → Set ℝ := fun n ↦ Ioc (s n) (s (n + 1)) with hB
+  have hAB : ∀ m n, Disjoint (A m) (B n) := fun m n ↦
+    Set.disjoint_left.2 fun x hx hx' ↦ by
+      have : 0 ≤ r m := hr0 ▸ hr (Nat.zero_le m)
+      have : 0 ≤ s n := hs0 ▸ hs (Nat.zero_le n)
+      linarith [hx.2, hx'.1]
+  have hAd : Pairwise (Function.onFun Disjoint A) := by
+    have h' : Antitone fun n ↦ -r n := fun a b hab ↦ neg_le_neg (hr hab)
+    simpa only [hA, Order.succ_eq_add_one] using h'.pairwise_disjoint_on_Ioc_succ
+  have hBd : Pairwise (Function.onFun Disjoint B) := by
+    simpa only [hB, Order.succ_eq_add_one] using hs.pairwise_disjoint_on_Ioc_succ
+  have hUA : (⋃ n, A n) = Iic 0 := by
+    have h : (⋃ n, Ico (r n) (r (n + 1))) = Ici 0 := by
+      have h := iUnion_Ico_map_succ_eq_Ici (f := r) (fun n ↦ hr (Nat.zero_le n))
+        (not_bddAbove_of_tendsto_atTop hrt)
+      simpa only [Order.succ_eq_add_one, bot_eq_zero, hr0] using h
+    have h' := congrArg Neg.neg h
+    simpa only [iUnion_neg, neg_Ico, neg_Ici, neg_zero] using h'
+  have hUB : (⋃ n, B n) = Ioi 0 := by
+    have h := iUnion_Ioc_map_succ_eq_Ioi (f := s) (fun n ↦ hs (Nat.zero_le n))
+      (not_bddAbove_of_tendsto_atTop hst)
+    simpa only [Order.succ_eq_add_one, bot_eq_zero, hs0] using h
+  have h := hasSum_integral_iUnion (μ := volume) (f := F) (s := fun n ↦ A n ∪ B n)
+    (fun n ↦ measurableSet_Ioc.union measurableSet_Ioc)
+    (fun m n hmn ↦ by
+      simp only [Function.onFun, disjoint_union_left, disjoint_union_right]
+      exact ⟨⟨hAd hmn, (hAB n m).symm⟩, hAB m n, hBd hmn⟩)
+    hF.integrableOn
+  rw [iUnion_union_distrib, hUA, hUB, Iic_union_Ioi, setIntegral_univ] at h
+  exact h.congr_fun fun n ↦
+    (setIntegral_union (hAB n n) measurableSet_Ioc hF.integrableOn hF.integrableOn).symm
+
 /-- **Lemma 3.3.** Let `f ∈ PW^p` have only real zeros, and let `s_0 < s_1 < …` be the positive ones
 and `-r_0 > -r_1 > …` the negative ones, all of them simple. Then for `q > 0`
 `|f(0)|^q = ∑_n ∫_{-r_n}^{-r_{n-1}} |f|^q sin(πq(x + n))/(πx) dx`
@@ -183,8 +279,6 @@ theorem lemma3_3 (hp : 0 < p) (hq : 0 < q) (hf : f ∈ PW p) {s r : ℕ → ℝ}
   have hsz : ∀ n, f (s (n + 1)) = 0 := fun n ↦ (hz _).2 ⟨n, Or.inl rfl⟩
   have hrz : ∀ n, f ((-r (n + 1) : ℝ) : ℂ) = 0 := fun n ↦
     (hz _).2 ⟨n, Or.inr (Complex.ofReal_neg _)⟩
-  have hsnn : ∀ n, 0 ≤ s n := fun n ↦ hs0 ▸ hs.monotone (Nat.zero_le n)
-  have hrnn : ∀ n, 0 ≤ r n := fun n ↦ hr0 ▸ hr.monotone (Nat.zero_le n)
   have hstop : Tendsto s atTop atTop := tendsto_atTop_of_zeros hfd h0 hs hs0 hsz
   have hrtop : Tendsto r atTop atTop := by
     refine tendsto_atTop_of_zeros (f := fun z ↦ f (-z)) (hfd.comp differentiable_neg)
@@ -193,110 +287,24 @@ theorem lemma3_3 (hp : 0 < p) (hq : 0 < q) (hf : f ∈ PW p) {s r : ℕ → ℝ}
   set F : ℝ → ℝ := fun x ↦ ‖f x‖ ^ q *
     (Real.sin (Real.pi * q * (|x| - zerosBetween f x)) / (Real.pi * |x|)) with hF
   have hFi : Integrable F := integrable_norm_rpow_mul_sin_div hp hq hf h0 hreal
-  -- the two families of intervals
-  set A : ℕ → Set ℝ := fun n ↦ Ioc (-r (n + 1)) (-r n) with hA
-  set B : ℕ → Set ℝ := fun n ↦ Ioc (s n) (s (n + 1)) with hB
-  have hAB : ∀ m n, Disjoint (A m) (B n) := fun m n ↦
-    Set.disjoint_left.2 fun x hx hx' ↦ by
-      linarith [hx.2, hx'.1, hrnn m, hsnn n]
-  have hAd : Pairwise (Function.onFun Disjoint A) := by
-    have h' : Antitone fun n ↦ -r n := fun a b hab ↦ neg_le_neg (hr.monotone hab)
-    simpa only [hA, Nat.succ_eq_succ, Order.succ_eq_add_one] using
-      h'.pairwise_disjoint_on_Ioc_succ
-  have hBd : Pairwise (Function.onFun Disjoint B) := by
-    simpa only [hB, Order.succ_eq_add_one] using hs.monotone.pairwise_disjoint_on_Ioc_succ
-  have hU : (⋃ n, A n ∪ B n) = univ := by
-    refine eq_univ_of_forall fun x ↦ mem_iUnion.2 ?_
-    have key : ∀ u : ℕ → ℝ, u 0 = 0 → Tendsto u atTop atTop → ∀ y, 0 < y →
-        ∃ n, u n < y ∧ y ≤ u (n + 1) := by
-      intro u hu0 hu y hy
-      have hex : ∃ n, y ≤ u n := (hu.eventually_ge_atTop y).exists
-      have hpos : Nat.find hex ≠ 0 := fun h ↦ by
-        have := Nat.find_spec hex
-        rw [h, hu0] at this
-        linarith
-      obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero hpos
-      refine ⟨n, not_le.1 (Nat.find_min hex (by omega)), ?_⟩
-      rw [← Nat.succ_eq_add_one, ← hn]
-      exact Nat.find_spec hex
-    have key' : ∀ u : ℕ → ℝ, u 0 = 0 → Tendsto u atTop atTop → ∀ y, 0 ≤ y →
-        ∃ n, u n ≤ y ∧ y < u (n + 1) := by
-      intro u hu0 hu y hy
-      have hex : ∃ n, y < u n := (hu.eventually_gt_atTop y).exists
-      have hpos : Nat.find hex ≠ 0 := fun h ↦ by
-        have := Nat.find_spec hex
-        rw [h, hu0] at this
-        linarith
-      obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero hpos
-      refine ⟨n, not_lt.1 (Nat.find_min hex (by omega)), ?_⟩
-      rw [← Nat.succ_eq_add_one, ← hn]
-      exact Nat.find_spec hex
-    rcases le_or_gt x 0 with hx | hx
-    · obtain ⟨n, h1, h2⟩ := key' r hr0 hrtop (-x) (neg_nonneg.2 hx)
-      exact ⟨n, Or.inl ⟨by linarith, by linarith⟩⟩
-    · obtain ⟨n, h1, h2⟩ := key s hs0 hstop x hx
-      exact ⟨n, Or.inr ⟨h1, h2⟩⟩
-  have hsum : HasSum (fun n ↦ ∫ x in A n ∪ B n, F x) (‖f 0‖ ^ q) := by
-    have h := hasSum_integral_iUnion (μ := volume) (f := F) (s := fun n ↦ A n ∪ B n)
-      (fun n ↦ measurableSet_Ioc.union measurableSet_Ioc)
-      (fun m n hmn ↦ by
-        simp only [Function.onFun, disjoint_union_left, disjoint_union_right]
-        exact ⟨⟨hAd hmn, (hAB n m).symm⟩, hAB m n, hBd hmn⟩)
-      hFi.integrableOn
-    rwa [hU, setIntegral_univ, hF,
-      ← norm_rpow_eq_integral_zerosBetween hp hq hf h0 hreal] at h
+  have hsum := hasSum_integral_union_Ioc hFi hs.monotone hr.monotone hs0 hr0 hstop hrtop
+  rw [hF, ← norm_rpow_eq_integral_zerosBetween hp hq hf h0 hreal] at hsum
   refine hsum.congr_fun fun n ↦ ?_
   have hrn : -r (n + 1) ≤ -r n := neg_le_neg (hr.monotone n.le_succ)
-  rw [setIntegral_union (hAB n n) measurableSet_Ioc hFi.integrableOn hFi.integrableOn,
-    intervalIntegral.integral_of_le hrn, intervalIntegral.integral_of_le (hs.monotone n.le_succ)]
+  rw [intervalIntegral.integral_of_le hrn, intervalIntegral.integral_of_le (hs.monotone n.le_succ)]
   congr 1
   · rw [integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
     refine setIntegral_congr_fun measurableSet_Ioo fun x hx ↦ ?_
-    have hx0 : x < 0 := by linarith [hx.2, hrnn n]
-    have hc : zerosBetween f x = n := by
-      refine zeroCount_eq_of_simple hfd hd (a := fun k ↦ -r (k + 1))
-        (neg_injective.comp (hr.injective.comp Nat.succ_injective)) n ?_
-      ext t
-      rw [uIoc_of_ge hx0.le]
-      constructor
-      · rintro ⟨ht, htz⟩
-        obtain ⟨k, hk | hk⟩ := (hz _).1 htz
-        · have e : t = s (k + 1) := by exact_mod_cast hk
-          have : 0 < s (k + 1) := hs0 ▸ hs k.succ_pos
-          linarith [ht.2]
-        · have e : t = -r (k + 1) := by exact_mod_cast hk
-          refine ⟨k, ?_, e.symm⟩
-          have : r (k + 1) < r (n + 1) := by linarith [ht.1, hx.1]
-          exact Nat.succ_lt_succ_iff.1 (hr.lt_iff_lt.1 this)
-      · rintro ⟨k, hk, rfl⟩
-        have h1 : r (k + 1) ≤ r n := hr.monotone (Nat.succ_le_of_lt hk)
-        have h2 : 0 < r (k + 1) := hr0 ▸ hr k.succ_pos
-        refine ⟨⟨by linarith [hx.2], by linarith⟩, hrz k⟩
+    have hx0 : x < 0 := by
+      have : 0 ≤ r n := hr0 ▸ hr.monotone (Nat.zero_le n)
+      linarith [hx.2]
     have e : Real.pi * q * (-x - n) = -(Real.pi * q * (x + n)) := by ring
-    simp only [hF, hc, abs_of_neg hx0]
+    simp only [zerosBetween_eq_of_mem_Ioo_neg hfd hd hs hr hs0 hr0 hz hx, abs_of_neg hx0]
     rw [e, Real.sin_neg, mul_neg, neg_div_neg_eq]
   · rw [integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
     refine setIntegral_congr_fun measurableSet_Ioo fun x hx ↦ ?_
-    have hx0 : 0 < x := by linarith [hx.1, hsnn n]
-    have hc : zerosBetween f x = n := by
-      refine zeroCount_eq_of_simple hfd hd (a := fun k ↦ s (k + 1))
-        (hs.injective.comp Nat.succ_injective) n ?_
-      ext t
-      rw [uIoc_of_le hx0.le]
-      constructor
-      · rintro ⟨ht, htz⟩
-        obtain ⟨k, hk | hk⟩ := (hz _).1 htz
-        · have e : t = s (k + 1) := by exact_mod_cast hk
-          refine ⟨k, ?_, e.symm⟩
-          have : s (k + 1) < s (n + 1) := by linarith [ht.2, hx.2]
-          exact Nat.succ_lt_succ_iff.1 (hs.lt_iff_lt.1 this)
-        · have e : t = -r (k + 1) := by exact_mod_cast hk
-          linarith [ht.1, hrnn (k + 1)]
-      · rintro ⟨k, hk, rfl⟩
-        have h1 : s (k + 1) ≤ s n := hs.monotone (Nat.succ_le_of_lt hk)
-        have h2 : 0 < s (k + 1) := hs0 ▸ hs k.succ_pos
-        refine ⟨⟨h2, by linarith [hx.1]⟩, hsz k⟩
-    simp only [hF, hc, abs_of_pos hx0]
+    have hx0 : 0 < x := (hs0 ▸ hs.monotone (Nat.zero_le n)).trans_lt hx.1
+    simp only [zerosBetween_eq_of_mem_Ioo_pos hfd hd hs hr hs0 hr0 hz hx, abs_of_pos hx0]
 
 /-- The statement of **Conjecture 3.4**: the function `p ↦ 𝒞_p/p` is strictly decreasing. It is a
 theorem of J. Ortega-Cerdà, D. Radchenko and K. Seip (2026), with a formal proof in

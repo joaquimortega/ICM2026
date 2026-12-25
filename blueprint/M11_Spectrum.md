@@ -21,3 +21,12 @@ By `spectrumOp_eq` take `b = 1` (`a ↦ ab`). `T = D+aB` on sequences: `(Tx)_m =
 **5. Asymptotics.** `β = 2|a|`. Each eigenvalue has distance `≤ β` to some `n(n+1)` (`‖(D-ev)x‖ = ‖aBx‖ ≤ β‖x‖`). Take `N ≥ 2β+2` with `K/N ≤ β+1`, `K/N² < 1`. For `n ≥ N`, in the disc `Δ_n: |ev-n(n+1)| ≤ β+1`, there is exactly one eigenvalue `λ_n`, and `|λ_n-n(n+1)| ≤ K/n`:
  let `x_n = 1` be given. The rows `m ≠ n` are `(m(m+1)-ev)x_m = -(aBx)_m`, `|m(m+1)-ev| ≥ 2n-β-1 ≥ n` for `m ≠ n`: a contraction in `ℓ²`, one solution `x(ev)`, with `|x_{n±1}| ≤ K/n`, holomorphic in `ev`, Lipschitz with constant `K/n²` (difference of two solutions). The row `n`: `ev = n(n+1)+(aBx(ev))_n =: Q_n(ev)`,
  `|Q_n(ev)-n(n+1)| ≤ K/n`, `Q_n` is a contraction of `Δ_n`: one fixed point. An eigenvector for `ev ∈ Δ_n` has `x_n ≠ 0` (else the other rows give 0). The discs are disjoint for `n ≥ N`, and contain all the eigenvalues with `|ev| ≥ R`. So `λ` is injective and the spectrum is infinite.
+
+## Implementation notes
+
+* Steps 1 and 3b: `g` is extended to a `C²` function on `ℝ` (the Legendre series converges on every `[-R, R]`, `‖P_m^{(k)}‖ ≤ K (16R)^m`).
+* Step 3a uses only Mathlib's `Polynomial.shiftedLegendre`.
+* Step 3c: `x ∈ ℓ²` follows from the absolute convergence of the Taylor series of `F` (`summable_norm_taylorCoeff0` of M10), in `summable_norm_evenCoeff`.
+* Step 4: the contraction constant is `1/4`; the disc has radius `2|R|+2|a|+2`; `𝔽` is the row `0` of `tailSol`, and it does not vanish at `-(2|a|+1)` (`not_isMatrixEigenvalue_neg`).
+* Step 5: `N = ⌈4|a|⌉ + 2`, the discs have radius `2|a|+1`, the row `n` is the fixed point equation of `discMap`, with `‖discMap ev - n(n+1)‖ ≤ 4|a|²/n` and Lipschitz constant `4|a|/n` (the document says `K/n²`, which is not needed).
+* `asymptotic_isMatrixEigenvalue` holds for every `a` (the hypothesis `a ≠ 0` was removed).

@@ -96,7 +96,8 @@ private theorem shifted_bonnet (m : ℕ) :
   | zero =>
     rw [coeff_X_mul_zero]
     simp only [coeff_shifted, legCoeff]
-    simp
+    simp only [pow_zero, Nat.choose_zero_right, Nat.cast_one, add_zero, Nat.choose_self,
+      mul_one, mul_zero, sub_zero]
     ring
   | succ j =>
     rw [coeff_X_mul]
@@ -128,23 +129,32 @@ private theorem legendreP_eq_sum (m : ℕ) (ξ : ℝ) :
   rw [legendreP, aeval_eq_sum_range, natDegree_shiftedLegendre]
   exact Finset.sum_congr rfl fun k _ ↦ by rw [coeff_shifted, zsmul_eq_mul]
 
+/-- `P_m` is smooth. -/
 theorem contDiff_legendreP (m : ℕ) : ContDiff ℝ (⊤ : ℕ∞) (legendreP m) :=
   (contDiff_aeval (shiftedLegendre m) _).comp ((contDiff_const.sub contDiff_id).div_const 2)
 
+/-- `P_0 = 1`. -/
 @[simp]
 theorem legendreP_zero (ξ : ℝ) : legendreP 0 ξ = 1 := by
   simp [legendreP_eq_sum, legCoeff]
 
+/-- `P_1(ξ) = ξ`. -/
 @[simp]
 theorem legendreP_one (ξ : ℝ) : legendreP 1 ξ = ξ := by
   rw [legendreP_eq_sum]
-  simp [Finset.sum_range_succ, legCoeff]
+  simp only [legCoeff, Nat.choose_one_right, Nat.cast_add, Nat.cast_one, Int.cast_mul,
+    Int.cast_pow, Int.cast_neg, Int.cast_one, Int.cast_natCast, Int.cast_add,
+    Finset.sum_range_succ, Finset.range_one, Finset.sum_singleton, pow_zero,
+    Nat.choose_succ_self_right, zero_add, mul_one, pow_one, Nat.choose_self, one_mul,
+    neg_mul, Nat.reduceAdd]
   ring
 
+/-- `P_m(1) = 1`. -/
 theorem legendreP_apply_one (m : ℕ) : legendreP m 1 = 1 := by
   rw [legendreP_eq_sum, Finset.sum_range_succ']
   simp [legCoeff]
 
+/-- `P_m(-1) = (-1)^m`. -/
 theorem legendreP_apply_neg_one (m : ℕ) : legendreP m (-1) = (-1) ^ m := by
   have h := legendreP_apply_one m
   unfold legendreP at h ⊢
@@ -190,6 +200,7 @@ theorem legendreP_recursion (m : ℕ) (ξ : ℝ) :
   unfold legendreP
   linear_combination h
 
+/-- `∫_{-1}^1 P_m = 2` if `m = 0`, and `0` otherwise. -/
 theorem integral_legendreP (m : ℕ) :
     ∫ ξ in (-1 : ℝ)..1, legendreP m ξ = if m = 0 then 2 else 0 := by
   split_ifs with hm

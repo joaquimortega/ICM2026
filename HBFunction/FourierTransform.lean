@@ -14,7 +14,9 @@ public import HBFunction.FourierTransform.Lines
 
 The square of the functional equation of `Φ` writes `φ₁` on a horizontal line as the sum of two
 series, whose integrals are computed term by term. This gives `φ̂₁(πξ) = h(ξ)` on `[-1, 1]`,
-where `h` is an entire function of order `1/2`.
+where `h` is an entire function of order `1/2` (J. Ortega-Cerdà, *Some Fourier extremal problems*,
+Section 6.1). The order is `≤ 1/2` by Cauchy's estimates, and if it were smaller, `φ₁` would have
+exponential type `0`.
 -/
 
 @[expose] public section
@@ -83,55 +85,76 @@ theorem square_functionalEq (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) {z :
   rw [I_sq]
   ring
 
+/-! ### The Fourier transform of `s ^ (n + 1) * e ^ (-Y s)` on the half line -/
+
+/-- The function `s ^ (n + 1) * e ^ (-Y s)` for `s > 0`, and `0` for `s ≤ 0`. -/
+private noncomputable def powExp (Y : ℝ) (n : ℕ) (s : ℝ) : ℂ :=
+  ((max s 0 : ℝ) : ℂ) ^ (n + 1) * cexp (-(Y * s))
+
+private lemma continuous_powExp (Y : ℝ) (n : ℕ) : Continuous (powExp Y n) := by
+  unfold powExp
+  fun_prop
+
+private lemma powExp_of_nonpos (Y : ℝ) (n : ℕ) {s : ℝ} (hs : s ≤ 0) : powExp Y n s = 0 := by
+  simp [powExp, max_eq_right hs]
+
+private lemma powExp_of_pos (Y : ℝ) (n : ℕ) {s : ℝ} (hs : 0 < s) :
+    powExp Y n s = (s : ℂ) ^ (n + 1) * cexp (-(Y * s)) := by
+  simp [powExp, max_eq_left hs.le]
+
+private lemma integrable_powExp {Y : ℝ} (hY : 0 < Y) (n : ℕ) : Integrable (powExp Y n) := by
+  have h := (integral_pow_mul_exp_Ioi (w := Y) (by simpa using hY) (n + 1)).1
+  exact (h.congr_fun (fun s hs ↦ (powExp_of_pos Y n hs).symm) measurableSet_Ioi)
+    |>.integrable_of_forall_notMem_eq_zero fun s hs ↦ powExp_of_nonpos Y n (not_lt.mp hs)
+
+private lemma fourier_powExp {Y : ℝ} (hY : 0 < Y) (n : ℕ) (ξ : ℝ) :
+    𝓕 (powExp Y n) ξ = (n + 1).factorial / ((Y : ℂ) + 2 * Real.pi * ξ * I) ^ (n + 2) := by
+  have hw : 0 < ((Y : ℂ) + 2 * Real.pi * ξ * I).re := by simpa using hY
+  rw [Real.fourier_real_eq_integral_exp_smul,
+    ← (integral_pow_mul_exp_Ioi hw (n + 1)).2,
+    ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Ioi 0)
+      fun s hs ↦ by rw [powExp_of_nonpos Y n (not_lt.mp hs), smul_zero]]
+  refine setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ ?_
+  simp only [powExp_of_pos Y n hs, smul_eq_mul]
+  rw [mul_left_comm, ← Complex.exp_add]
+  congr 2
+  push_cast
+  ring
+
+/-- The change of variable between a horizontal line and the Fourier variable. -/
+private lemma add_mul_I_eq (Y x : ℝ) :
+    (x : ℂ) + Y * I = I * ((Y : ℂ) + 2 * Real.pi * ((-(2 * Real.pi)⁻¹ * x : ℝ) : ℂ) * I) := by
+  have : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
+  push_cast
+  field_simp
+  linear_combination x * I_sq
+
+private lemma integrable_fourier_powExp {Y : ℝ} (hY : 0 < Y) (n : ℕ) :
+    Integrable (𝓕 (powExp Y n)) := by
+  have := Real.pi_pos
+  have h := (integrable_exp_div_pow (l := 0) hY n).norm.comp_mul_left'
+    (R := -(2 * Real.pi)) (neg_ne_zero.2 (by positivity))
+  refine (h.const_mul ((n + 1).factorial : ℝ)).mono' ?_ (Eventually.of_forall fun ξ ↦ ?_)
+  · rw [funext (fourier_powExp hY n)]
+    refine (Continuous.div (by fun_prop) (by fun_prop) fun ξ ↦ pow_ne_zero _ ?_
+      ).aestronglyMeasurable
+    intro h0
+    have := congrArg Complex.re h0
+    simp [hY.ne'] at this
+  · have e : -(2 * Real.pi)⁻¹ * (-(2 * Real.pi) * ξ) = ξ := by field_simp
+    rw [fourier_powExp hY n, add_mul_I_eq, e]
+    simp [div_eq_mul_inv]
+
 /-- The integral of `e^{-i l z} z^{-(n+2)}` on a horizontal line of the upper half-plane. -/
 theorem integral_exp_div_pow {l Y : ℝ} (hY : 0 < Y) (n : ℕ) :
     ∫ x : ℝ, exp (-(I * l * (x + Y * I))) / ((x : ℂ) + Y * I) ^ (n + 2) =
       if 0 < l then -(2 * Real.pi * I) * (-(I * l)) ^ (n + 1) / (n + 1).factorial else 0 := by
-  have hπ := Real.pi_pos
-  set g : ℝ → ℂ := fun s ↦ ((max s 0 : ℝ) : ℂ) ^ (n + 1) * cexp (-(Y * s)) with hg
-  have hgc : Continuous g := by fun_prop
-  have hg0 : ∀ s ∉ Ioi (0 : ℝ), g s = 0 := fun s hs ↦ by
-    simp [hg, max_eq_right (not_lt.mp hs)]
-  have hgpos : ∀ s ∈ Ioi (0 : ℝ), g s = (s : ℂ) ^ (n + 1) * cexp (-(Y * s)) := fun s hs ↦ by
-    simp [hg, max_eq_left (le_of_lt hs)]
-  have hgi : Integrable g := by
-    have h := (integral_pow_mul_exp_Ioi (w := Y) (by simpa using hY) (n + 1)).1
-    exact (h.congr_fun (fun s hs ↦ (hgpos s hs).symm) measurableSet_Ioi)
-      |>.integrable_of_forall_notMem_eq_zero hg0
-  have hF : ∀ ξ : ℝ, 𝓕 g ξ = (n + 1).factorial / ((Y : ℂ) + 2 * Real.pi * ξ * I) ^ (n + 2) := by
-    intro ξ
-    have hw : 0 < ((Y : ℂ) + 2 * Real.pi * ξ * I).re := by simpa using hY
-    rw [Real.fourier_real_eq_integral_exp_smul,
-      ← (integral_pow_mul_exp_Ioi hw (n + 1)).2,
-      ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Ioi 0)
-        fun s hs ↦ by rw [hg0 s hs, smul_zero]]
-    refine setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ ?_
-    simp only [hgpos s hs, smul_eq_mul]
-    rw [mul_left_comm, ← Complex.exp_add]
-    congr 2
-    push_cast
-    ring
-  have hsub : ∀ x : ℝ, (x : ℂ) + Y * I =
-      I * ((Y : ℂ) + 2 * Real.pi * ((-(2 * Real.pi)⁻¹ * x : ℝ) : ℂ) * I) := by
-    intro x
-    have : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.2 hπ.ne'
-    push_cast
-    field_simp
-    linear_combination x * I_sq
-  have hFi : Integrable (𝓕 g) := by
-    have h := (integrable_exp_div_pow (l := 0) hY n).norm.comp_mul_left'
-      (R := -(2 * Real.pi)) (neg_ne_zero.2 (by positivity))
-    refine (h.const_mul ((n + 1).factorial : ℝ)).mono' ?_ (Eventually.of_forall fun ξ ↦ ?_)
-    · rw [funext hF]
-      refine (Continuous.div (by fun_prop) (by fun_prop) fun ξ ↦ pow_ne_zero _ ?_
-        ).aestronglyMeasurable
-      intro h0
-      have := congrArg Complex.re h0
-      simp [hY.ne'] at this
-    · have e : -(2 * Real.pi)⁻¹ * (-(2 * Real.pi) * ξ) = ξ := by field_simp
-      rw [hF, hsub, e]
-      simp [div_eq_mul_inv]
-  have hinv := congrFun (hgc.fourierInv_fourier_eq hgi hFi) l
+  set g := powExp Y n with hg
+  have hF : ∀ ξ : ℝ, 𝓕 g ξ = (n + 1).factorial / ((Y : ℂ) + 2 * Real.pi * ξ * I) ^ (n + 2) :=
+    fourier_powExp hY n
+  have hinv := congrFun ((continuous_powExp Y n).fourierInv_fourier_eq (integrable_powExp hY n)
+    (integrable_fourier_powExp hY n)) l
+  rw [← hg] at hinv
   rw [Real.fourierInv_eq'] at hinv
   simp only [RCLike.inner_apply, conj_trivial, smul_eq_mul, hF] at hinv
   have hcv := Measure.integral_comp_mul_left
@@ -147,17 +170,17 @@ theorem integral_exp_div_pow {l Y : ℝ} (hY : 0 < Y) (n : ℕ) :
         cexp (l * Y) * cexp (↑(2 * Real.pi * (l * (-(2 * Real.pi)⁻¹ * x))) * I) := by
       rw [← Complex.exp_add]
       congr 1
-      have : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.2 hπ.ne'
+      have : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
       push_cast
       field_simp
       linear_combination -(l * Y : ℂ) * I_sq
     have hfac : ((n + 1).factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
     simp only
-    rw [hexp, hsub x, mul_pow]
+    rw [hexp, add_mul_I_eq Y x, mul_pow]
     field_simp
   rw [hJ]
   split_ifs with hl
-  · rw [hgpos l hl]
+  · rw [hg, powExp_of_pos Y n hl]
     have hI : (I ^ (n + 2))⁻¹ = (-I) ^ (n + 1) * -I := by rw [← inv_pow, inv_I, pow_succ]
     have hexp : cexp (l * Y) * cexp (-(Y * l)) = 1 := by
       rw [← Complex.exp_add, mul_comm (Y : ℂ), add_neg_cancel, Complex.exp_zero]
@@ -165,7 +188,7 @@ theorem integral_exp_div_pow {l Y : ℝ} (hY : 0 < Y) (n : ℕ) :
     push_cast
     linear_combination
       (-(2 * (Real.pi : ℂ) * I * (-I) ^ (n + 1) * (l : ℂ) ^ (n + 1) / (n + 1).factorial)) * hexp
-  · rw [hg0 l hl, mul_zero, mul_zero]
+  · rw [hg, powExp_of_nonpos Y n (not_lt.1 hl), mul_zero, mul_zero]
 
 private lemma term_eq (f : ℂ → ℂ) (w : ℂ) (n : ℕ) :
     iteratedDeriv n f 0 / (n.factorial * (n + 1).factorial) * w ^ (n + 1) =
@@ -197,6 +220,17 @@ theorem differentiable_fourierSeries (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ
   exact ((differentiable_tsum_taylorCoeff0 (differentiable_sq_twistedProd hφ hτ)).comp
     (by fun_prop : Differentiable ℂ fun z : ℂ ↦ (1 - z) / (2 * C₁))).const_mul _
 
+/-- The argument of the functional equation is small outside the unit disc. -/
+private lemma norm_one_div_two_pi_C₁_le {z : ℂ} (hz : 1 ≤ ‖z‖) :
+    ‖1 / (2 * Real.pi * I * C₁ * z)‖ ≤ (2 * Real.pi * C₁)⁻¹ := by
+  have hπ := Real.pi_pos
+  have hC : 0 < C₁ := C₁_pos
+  rw [norm_div, norm_one, one_div]
+  refine inv_anti₀ (by positivity) ?_
+  simp only [norm_mul, norm_I, norm_real, Real.norm_of_nonneg hπ.le,
+    Real.norm_of_nonneg hC.le, Complex.norm_ofNat, mul_one]
+  exact le_mul_of_one_le_right (by positivity) hz
+
 /-- `|z² φ₁(z)| = O(e^{π |Im z|})` away from the origin, hence everywhere the bound below. -/
 private lemma exists_norm_le_exp_im (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) :
     ∃ K : ℝ, ∀ z : ℂ, ‖φ z‖ ≤ K * Real.exp (Real.pi * |z.im|) / (1 + ‖z‖ ^ 2) := by
@@ -226,12 +260,7 @@ private lemma exists_norm_le_exp_im (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ 
         gcongr
         exact le_max_left _ _
   · have hz0 : z ≠ 0 := norm_pos_iff.1 (one_pos.trans_le hz)
-    have hsmall : ‖1 / (2 * Real.pi * I * C₁ * z)‖ ≤ (2 * Real.pi * C₁)⁻¹ := by
-      rw [norm_div, norm_one, one_div]
-      refine inv_anti₀ (by positivity) ?_
-      simp only [norm_mul, norm_I, norm_real, Real.norm_of_nonneg hπ.le,
-        Real.norm_of_nonneg hC.le, Complex.norm_ofNat, mul_one]
-      exact le_mul_of_one_le_right (by positivity) hz
+    have hsmall := norm_one_div_two_pi_C₁_le hz
     have hX := hM (1 / (2 * Real.pi * I * C₁ * z)) (by simpa only [mem_closedBall_zero_iff])
     have hY := hM (-(1 / (2 * Real.pi * I * C₁ * z)))
       (by simpa only [mem_closedBall_zero_iff, norm_neg])
@@ -261,10 +290,10 @@ private lemma exists_norm_le_exp_im (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ 
         exact le_max_right _ _
 
 /-- The integral of `e^{-ilz} G(b/z) z⁻²` on a horizontal line, term by term. -/
-private lemma hasSum_integral_exp_comp_div {G : ℂ → ℂ} (hG : Differentiable ℂ G) {l Y : ℝ}
-    (hl : 0 ≤ l) (hY : 0 < Y) (b : ℂ) :
+private lemma hasSum_integral_exp_comp_div {G : ℂ → ℂ} (hG : Differentiable ℂ G) (l : ℝ) {Y : ℝ}
+    (hY : 0 < Y) (b : ℂ) :
     HasSum (fun n ↦ taylorCoeff0 G n * b ^ n *
-        (-(2 * Real.pi * I) * (-(I * l)) ^ (n + 1) / (n + 1).factorial))
+        (if 0 < l then -(2 * Real.pi * I) * (-(I * l)) ^ (n + 1) / (n + 1).factorial else 0))
       (∫ x : ℝ, cexp (-(I * l * (x + Y * I))) * G (b / (x + Y * I)) / ((x : ℂ) + Y * I) ^ 2) := by
   set F : ℕ → ℝ → ℂ := fun n x ↦
     taylorCoeff0 G n * b ^ n *
@@ -288,16 +317,11 @@ private lemma hasSum_integral_exp_comp_div {G : ℂ → ℂ} (hG : Differentiabl
     exact integral_mono (hFi n).norm ((integrable_inv_one_add_sq.const_mul _).const_mul _)
       (hbound n)
   have h := hasSum_integral_of_summable_integral_norm hFi hsum
-  have hval : ∀ n, ∫ x, F n x =
-      taylorCoeff0 G n * b ^ n *
-        (-(2 * Real.pi * I) * (-(I * l)) ^ (n + 1) / (n + 1).factorial) := by
+  have hval : ∀ n, ∫ x, F n x = taylorCoeff0 G n * b ^ n *
+      (if 0 < l then -(2 * Real.pi * I) * (-(I * l)) ^ (n + 1) / (n + 1).factorial else 0) := by
     intro n
     simp only [hF]
     rw [integral_const_mul, integral_exp_div_pow hY]
-    split_ifs with h0
-    · rfl
-    · obtain rfl : l = 0 := le_antisymm (not_lt.1 h0) hl
-      simp
   have hpt : ∀ x : ℝ, ∑' n, F n x =
       cexp (-(I * l * (x + Y * I))) * G (b / (x + Y * I)) / ((x : ℂ) + Y * I) ^ 2 := by
     intro x
@@ -311,6 +335,91 @@ private lemma hasSum_integral_exp_comp_div {G : ℂ → ℂ} (hG : Differentiabl
   simp only [hval, hpt] at h
   exact h
 
+/-- `e^{-ilz} G(b/z) z⁻²` is integrable on a horizontal line of the upper half-plane. -/
+private lemma integrable_exp_comp_div {G : ℂ → ℂ} (hG : Differentiable ℂ G) (l : ℝ) {Y : ℝ}
+    (hY : 0 < Y) (b : ℂ) : Integrable fun x : ℝ ↦
+      cexp (-(I * l * (x + Y * I))) * G (b / (x + Y * I)) / ((x : ℂ) + Y * I) ^ 2 := by
+  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℂ) (‖b‖ / Y)).exists_bound_of_continuousOn
+    hG.continuous.continuousOn
+  have hcont : Continuous fun x : ℝ ↦ b / ((x : ℂ) + Y * I) :=
+    continuous_const.div (by fun_prop) fun x ↦ add_mul_I_ne_zero hY x
+  refine integrable_of_norm_le_inv_one_add_sq
+    (C := Real.exp (l * Y) * M * (min 1 (Y ^ 2))⁻¹) ?_ fun x ↦ ?_
+  · exact (Continuous.mul (by fun_prop) (hG.continuous.comp hcont)).div (by fun_prop)
+      fun x ↦ pow_ne_zero _ (add_mul_I_ne_zero hY x)
+  have hre : (-(I * l * (x + Y * I))).re = l * Y := by simp
+  have hle : ‖b / ((x : ℂ) + Y * I)‖ ≤ ‖b‖ / Y := by
+    rw [norm_div]
+    refine div_le_div_of_nonneg_left (norm_nonneg _) hY ?_
+    have := abs_im_le_norm ((x : ℂ) + Y * I)
+    simpa [abs_of_pos hY] using this
+  have h := norm_inv_pow_le hY 0 x
+  simp only [zero_add, pow_zero, inv_one, mul_one] at h
+  have hv := hM (b / ((x : ℂ) + Y * I)) (by simpa only [mem_closedBall_zero_iff])
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans hv
+  rw [norm_div, norm_mul, norm_exp, hre, norm_pow ((x : ℂ) + _), div_eq_mul_inv,
+    mul_div_assoc (Real.exp (l * Y) * M)]
+  exact mul_le_mul (mul_le_mul_of_nonneg_left hv (Real.exp_pos _).le) h
+    (by positivity) (by positivity)
+
+/-- In the strip `0 ≤ Im z ≤ 1` the function `φ₁(z) e^{-iπξz}`, `|ξ| ≤ 1`, is `O(1/(1+x²))`. -/
+private lemma exists_norm_mul_exp_le_of_mem_strip (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ)
+    {ξ : ℝ} (hξ : ξ ∈ Icc (-1 : ℝ) 1) : ∃ C : ℝ, ∀ x y : ℝ, y ∈ Icc (0 : ℝ) 1 →
+      ‖φ (x + y * I) * exp (-(I * (Real.pi * ξ) * (x + y * I)))‖ ≤ C / (1 + x ^ 2) := by
+  have hπ := Real.pi_pos
+  obtain ⟨K, hK⟩ := exists_norm_le_exp_im hφ hτ
+  have hK0 : 0 ≤ K := by
+    have h := (norm_nonneg _).trans (hK 0)
+    simpa using h
+  refine ⟨K * Real.exp Real.pi * Real.exp Real.pi, fun x y hy ↦ ?_⟩
+  have him : ((x : ℂ) + y * I).im = y := by simp
+  have h1 : ‖φ (x + y * I)‖ ≤ K * Real.exp Real.pi / (1 + x ^ 2) := by
+    refine (hK _).trans ?_
+    rw [him, abs_of_nonneg hy.1]
+    have hx : x ^ 2 ≤ ‖(x : ℂ) + y * I‖ ^ 2 := by
+      rw [Complex.sq_norm, normSq_add_mul_I]
+      nlinarith
+    gcongr
+    exact mul_le_of_le_one_right hπ.le hy.2
+  have h2 : ‖exp (-(I * (Real.pi * ξ) * (x + y * I)))‖ ≤ Real.exp Real.pi := by
+    have hre : (-(I * (Real.pi * ξ) * (x + y * I))).re = Real.pi * (ξ * y) := by
+      simp [mul_assoc]
+    rw [norm_exp, hre, Real.exp_le_exp]
+    exact mul_le_of_le_one_right hπ.le ((mul_le_of_le_one_left hy.1 hξ.2).trans hy.2)
+  rw [norm_mul]
+  refine (mul_le_mul h1 h2 (norm_nonneg _) (by positivity)).trans_eq ?_
+  ring
+
+/-- The square of the functional equation, multiplied by `e^{-iπξz}`: the two terms are the
+functions `e^{-ilz} G(±b/z) z⁻²` with `G = Φ²`, `b = 1/(2πi𝒞₁)` and `l = -π(1-ξ)`, `π(1+ξ)`. -/
+private lemma extremal_mul_exp_eq (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) (ξ : ℝ) {z : ℂ}
+    (hz : z ≠ 0) :
+    φ z * exp (-(I * (Real.pi * ξ) * z)) = -(1 / (4 * Real.pi * C₁)) *
+      (cexp (-(I * (-(Real.pi * (1 - ξ)) : ℝ) * z)) *
+          twistedProd τ (1 / (2 * Real.pi * I * C₁) / z) ^ 2 / z ^ 2 +
+        cexp (-(I * (Real.pi * (1 + ξ) : ℝ) * z)) *
+          twistedProd τ (-(1 / (2 * Real.pi * I * C₁)) / z) ^ 2 / z ^ 2) := by
+  have h := square_functionalEq hφ hτ hz
+  rw [← div_div] at h
+  have e1 : cexp (-(I * (-(Real.pi * (1 - ξ)) : ℝ) * z)) =
+      exp (I * Real.pi * z) * exp (-(I * (Real.pi * ξ) * z)) := by
+    rw [← Complex.exp_add]
+    congr 1
+    push_cast
+    ring
+  have e2 : cexp (-(I * (Real.pi * (1 + ξ) : ℝ) * z)) =
+      exp (-(I * Real.pi * z)) * exp (-(I * (Real.pi * ξ) * z)) := by
+    rw [← Complex.exp_add]
+    congr 1
+    push_cast
+    ring
+  have hπ0 : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
+  have hC0 : (C₁ : ℂ) ≠ 0 := ofReal_ne_zero.2 C₁_pos.ne'
+  rw [e1, e2, neg_div]
+  generalize (1 / (2 * Real.pi * I * C₁) : ℂ) = c at h ⊢
+  field_simp
+  linear_combination -h
+
 private lemma integral_extremal_eq_fourierSeries (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ)
     {ξ : ℝ} (hξ : ξ ∈ Icc (-1 : ℝ) 1) :
     ∫ x : ℝ, φ x * exp (-(I * (Real.pi * ξ) * x)) =
@@ -322,176 +431,48 @@ private lemma integral_extremal_eq_fourierSeries (hφ : IsExtremal 1 φ) (hτ : 
     rw [← zeroProd_eq_of_isExtremal hφ hτ, funext ha.zeroProd_eq]
     exact ha.differentiable_twistedProd.mul
       (ha.differentiable_twistedProd.comp differentiable_neg)
-  obtain ⟨K, hK⟩ := exists_norm_le_exp_im hφ hτ
-  have hK0 : 0 ≤ K := by
-    have h := (norm_nonneg _).trans (hK 0)
-    simpa using h
-  set H : ℂ → ℂ := fun z ↦ φ z * exp (-(I * (Real.pi * ξ) * z)) with hH
+  set H : ℂ → ℂ := fun z ↦ φ z * exp (-(I * (Real.pi * ξ) * z))
   have hHd : Differentiable ℂ H := hφd.mul (by fun_prop)
   -- move the line of integration
-  have hshift : ∫ x : ℝ, H (x + (1 : ℝ) * I) = ∫ x : ℝ, H x := by
-    refine integral_horizontal_eq_of_bound (C := K * Real.exp Real.pi * Real.exp Real.pi) hHd
-      zero_le_one fun x y hy ↦ ?_
-    have him : ((x : ℂ) + y * I).im = y := by simp
-    have h1 : ‖φ (x + y * I)‖ ≤ K * Real.exp Real.pi / (1 + x ^ 2) := by
-      refine (hK _).trans ?_
-      rw [him, abs_of_nonneg hy.1]
-      have hx : x ^ 2 ≤ ‖(x : ℂ) + y * I‖ ^ 2 := by
-        rw [Complex.sq_norm, normSq_add_mul_I]
-        nlinarith
-      gcongr
-      exact mul_le_of_le_one_right hπ.le hy.2
-    have h2 : ‖exp (-(I * (Real.pi * ξ) * (x + y * I)))‖ ≤ Real.exp Real.pi := by
-      have hre : (-(I * (Real.pi * ξ) * (x + y * I))).re = Real.pi * (ξ * y) := by
-        simp [mul_assoc]
-      rw [norm_exp, hre, Real.exp_le_exp]
-      refine mul_le_of_le_one_right hπ.le ?_
-      exact (mul_le_of_le_one_left hy.1 hξ.2).trans hy.2
-    rw [hH]
-    simp only [norm_mul]
-    refine (mul_le_mul h1 h2 (norm_nonneg _) (by positivity)).trans_eq ?_
-    ring
-  set G : ℂ → ℂ := fun w ↦ twistedProd τ w ^ 2 with hG
+  obtain ⟨M, hM⟩ := exists_norm_mul_exp_le_of_mem_strip hφ hτ hξ
+  have hshift : ∫ x : ℝ, H (x + (1 : ℝ) * I) = ∫ x : ℝ, H x :=
+    integral_horizontal_eq_of_bound hHd zero_le_one hM
+  set G : ℂ → ℂ := fun w ↦ twistedProd τ w ^ 2
   have hGd : Differentiable ℂ G := differentiable_sq_twistedProd hφ hτ
   set c : ℂ := 1 / (2 * Real.pi * I * C₁) with hc
-  clear_value c
-  have hl1 : 0 ≤ -(Real.pi * (1 - ξ)) * -1 := by
-    have := mul_nonneg hπ.le (sub_nonneg.2 hξ.2)
-    linarith
-  have hl2 : 0 ≤ Real.pi * (1 + ξ) := mul_nonneg hπ.le (by linarith [hξ.1])
-  -- the first part vanishes
-  have hfirst : ∫ x : ℝ, cexp (-(I * (-(Real.pi * (1 - ξ)) : ℝ) * (x + (1 : ℝ) * I))) *
-      G (c / (x + (1 : ℝ) * I)) / ((x : ℂ) + (1 : ℝ) * I) ^ 2 = 0 := by
-    set l : ℝ := -(Real.pi * (1 - ξ)) with hl
-    have hl0 : l ≤ 0 := by
-      rw [hl]
-      linarith
-    set F : ℕ → ℝ → ℂ := fun n x ↦ taylorCoeff0 G n * c ^ n *
-      (cexp (-(I * l * (x + (1 : ℝ) * I))) / ((x : ℂ) + (1 : ℝ) * I) ^ (n + 2)) with hF
-    have hFi : ∀ n, Integrable (F n) := fun n ↦
-      (integrable_exp_div_pow one_pos n).const_mul _
-    have hsum : Summable fun n ↦ ∫ x, ‖F n x‖ := by
-      refine Summable.of_nonneg_of_le (fun n ↦ integral_nonneg fun x ↦ norm_nonneg _)
-        (fun n ↦ ?_) ((summable_norm_taylorCoeff0 hGd (norm_nonneg c)).mul_right
-          (∫ x : ℝ, (1 + x ^ 2)⁻¹))
-      rw [← integral_const_mul]
-      refine integral_mono (hFi n).norm (integrable_inv_one_add_sq.const_mul _) fun x ↦ ?_
-      have hre : (-(I * l * (x + (1 : ℝ) * I))).re = l := by simp
-      simp only [hF]
-      rw [norm_mul, norm_mul, norm_pow, norm_div, norm_pow, norm_exp, hre, div_eq_mul_inv]
-      refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-      have h := norm_inv_pow_le one_pos n x
-      simp only [one_pow, min_self, inv_one, mul_one, one_div] at h
-      exact (mul_le_of_le_one_left (by positivity) (Real.exp_le_one_iff.2 hl0)).trans h
-    have h := hasSum_integral_of_summable_integral_norm hFi hsum
-    have hval : ∀ n, ∫ x, F n x = 0 := fun n ↦ by
-      simp only [hF]
-      rw [integral_const_mul, integral_exp_div_pow one_pos, ite_eq_right (not_lt.2 hl0), mul_zero]
-    have hpt : ∀ x : ℝ, ∑' n, F n x =
-        cexp (-(I * l * (x + (1 : ℝ) * I))) * G (c / (x + (1 : ℝ) * I)) /
-          ((x : ℂ) + (1 : ℝ) * I) ^ 2 := by
-      intro x
-      refine (((hasSum_taylorCoeff0 hGd (c / (x + (1 : ℝ) * I))).mul_left
-        (cexp (-(I * l * (x + (1 : ℝ) * I))) / ((x : ℂ) + (1 : ℝ) * I) ^ 2)).congr_fun
-        fun n ↦ ?_).tsum_eq.trans (by ring)
-      simp only [hF]
-      generalize (x : ℂ) + (1 : ℝ) * I = z
-      rw [div_pow, pow_add]
-      ring
-    simp only [hval, hpt] at h
-    exact h.unique hasSum_zero
-  have hsecond := hasSum_integral_exp_comp_div hGd hl2 one_pos (-c)
   -- the decomposition on the line `Im z = 1`
   have hdec : ∀ x : ℝ, H (x + (1 : ℝ) * I) = -(1 / (4 * Real.pi * C₁)) *
       (cexp (-(I * (-(Real.pi * (1 - ξ)) : ℝ) * (x + (1 : ℝ) * I))) *
           G (c / (x + (1 : ℝ) * I)) / ((x : ℂ) + (1 : ℝ) * I) ^ 2 +
         cexp (-(I * (Real.pi * (1 + ξ) : ℝ) * (x + (1 : ℝ) * I))) *
-          G (-c / (x + (1 : ℝ) * I)) / ((x : ℂ) + (1 : ℝ) * I) ^ 2) := by
-    intro x
-    set z : ℂ := (x : ℂ) + (1 : ℝ) * I
-    have hz0 : z ≠ 0 := add_mul_I_ne_zero one_pos x
-    have h := square_functionalEq hφ hτ hz0
-    have hcz : 1 / (2 * Real.pi * I * C₁ * z) = c / z := by rw [hc, div_div]
-    rw [hcz] at h
-    have e1 : cexp (-(I * (-(Real.pi * (1 - ξ)) : ℝ) * z)) =
-        exp (I * Real.pi * z) * exp (-(I * (Real.pi * ξ) * z)) := by
-      rw [← Complex.exp_add]
-      congr 1
-      push_cast
-      ring
-    have e2 : cexp (-(I * (Real.pi * (1 + ξ) : ℝ) * z)) =
-        exp (-(I * Real.pi * z)) * exp (-(I * (Real.pi * ξ) * z)) := by
-      rw [← Complex.exp_add]
-      congr 1
-      push_cast
-      ring
-    have hπ0 : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.2 hπ.ne'
-    have hC0 : (C₁ : ℂ) ≠ 0 := ofReal_ne_zero.2 hC.ne'
-    rw [e1, e2, hH]
-    simp only [hG, neg_div]
-    field_simp
-    linear_combination -h
-  have hint1 : Integrable fun x : ℝ ↦
-      cexp (-(I * (Real.pi * (1 + ξ) : ℝ) * (x + (1 : ℝ) * I))) *
-        G (-c / (x + (1 : ℝ) * I)) / ((x : ℂ) + (1 : ℝ) * I) ^ 2 := by
-    obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℂ) ‖c‖).exists_bound_of_continuousOn
-      hGd.continuous.continuousOn
-    have hcont : Continuous fun x : ℝ ↦ -c / ((x : ℂ) + (1 : ℝ) * I) :=
-      continuous_const.div (by fun_prop) fun x ↦ add_mul_I_ne_zero one_pos x
-    refine integrable_of_norm_le_inv_one_add_sq
-      (C := Real.exp (Real.pi * (1 + ξ)) * M) ?_ fun x ↦ ?_
-    · exact ((Continuous.mul (by fun_prop) (hGd.continuous.comp hcont)).div (by fun_prop)
-        fun x ↦ pow_ne_zero _ (add_mul_I_ne_zero one_pos x))
-    · have hre : (-(I * (Real.pi * (1 + ξ) : ℝ) * (x + (1 : ℝ) * I))).re =
-          Real.pi * (1 + ξ) := by simp
-      have hle : ‖-c / ((x : ℂ) + (1 : ℝ) * I)‖ ≤ ‖c‖ := by
-        rw [norm_div, norm_neg]
-        refine div_le_self (norm_nonneg _) ?_
-        have := abs_im_le_norm ((x : ℂ) + (1 : ℝ) * I)
-        simpa using this
-      have h := norm_inv_pow_le one_pos 0 x
-      simp only [zero_add, one_pow, min_self, inv_one, mul_one, pow_zero, one_div] at h
-      have hv := hM (-c / ((x : ℂ) + (1 : ℝ) * I)) (by simpa only [mem_closedBall_zero_iff])
-      have hM0 : 0 ≤ M := (norm_nonneg _).trans hv
-      rw [norm_div, norm_mul, norm_exp, hre, norm_pow ((x : ℂ) + _), div_eq_mul_inv,
-        div_eq_mul_inv (_ * M)]
-      exact mul_le_mul (mul_le_mul_of_nonneg_left hv (Real.exp_pos _).le) h
-        (by positivity) (by positivity)
-  have hint0 : Integrable fun x : ℝ ↦
-      cexp (-(I * (-(Real.pi * (1 - ξ)) : ℝ) * (x + (1 : ℝ) * I))) *
-        G (c / (x + (1 : ℝ) * I)) / ((x : ℂ) + (1 : ℝ) * I) ^ 2 := by
-    have hHi : Integrable fun x : ℝ ↦ H (x + (1 : ℝ) * I) := by
-      refine integrable_of_norm_le_inv_one_add_sq
-        (C := K * Real.exp Real.pi * Real.exp Real.pi)
-        (hHd.continuous.comp (by fun_prop)) fun x ↦ ?_
-      have him : ((x : ℂ) + (1 : ℝ) * I).im = 1 := by simp
-      have h1 : ‖φ (x + (1 : ℝ) * I)‖ ≤ K * Real.exp Real.pi / (1 + x ^ 2) := by
-        refine (hK _).trans ?_
-        rw [him, abs_one, mul_one]
-        have hx : x ^ 2 ≤ ‖(x : ℂ) + (1 : ℝ) * I‖ ^ 2 := by
-          rw [Complex.sq_norm, normSq_add_mul_I]
-          linarith
-        gcongr
-      have h2 : ‖exp (-(I * (Real.pi * ξ) * (x + (1 : ℝ) * I)))‖ ≤ Real.exp Real.pi := by
-        have hre : (-(I * (Real.pi * ξ) * (x + (1 : ℝ) * I))).re = Real.pi * ξ := by simp
-        rw [norm_exp, hre, Real.exp_le_exp]
-        exact mul_le_of_le_one_right hπ.le hξ.2
-      rw [hH]
-      simp only [norm_mul]
-      refine (mul_le_mul h1 h2 (norm_nonneg _) (by positivity)).trans_eq ?_
-      ring
-    refine ((hHi.const_mul (-(4 * Real.pi * C₁))).sub hint1).congr
-      (Eventually.of_forall fun x ↦ ?_)
-    have hπ0 : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.2 hπ.ne'
-    have hC0 : (C₁ : ℂ) ≠ 0 := ofReal_ne_zero.2 hC.ne'
-    simp only [Pi.sub_apply]
-    rw [hdec x]
-    field_simp
-    ring
+          G (-c / (x + (1 : ℝ) * I)) / ((x : ℂ) + (1 : ℝ) * I) ^ 2) := fun x ↦
+    extremal_mul_exp_eq hφ hτ ξ (add_mul_I_ne_zero one_pos x)
+  clear_value c
+  -- the first part vanishes, the second one is the series of `h`
+  have hl1 : ¬0 < -(Real.pi * (1 - ξ)) := by
+    have := mul_nonneg hπ.le (sub_nonneg.2 hξ.2)
+    linarith
+  have hfirst : ∫ x : ℝ, cexp (-(I * (-(Real.pi * (1 - ξ)) : ℝ) * (x + (1 : ℝ) * I))) *
+      G (c / (x + (1 : ℝ) * I)) / ((x : ℂ) + (1 : ℝ) * I) ^ 2 = 0 := by
+    have h := hasSum_integral_exp_comp_div hGd (-(Real.pi * (1 - ξ))) one_pos c
+    simp only [ite_eq_right hl1, mul_zero] at h
+    exact h.unique hasSum_zero
+  have hsecond := hasSum_integral_exp_comp_div hGd (Real.pi * (1 + ξ)) one_pos (-c)
+  have hval : ∀ n : ℕ, (if 0 < Real.pi * (1 + ξ) then -(2 * Real.pi * I) *
+        (-(I * (Real.pi * (1 + ξ) : ℝ))) ^ (n + 1) / (n + 1).factorial else 0) =
+      -(2 * Real.pi * I) * (-(I * (Real.pi * (1 + ξ) : ℝ))) ^ (n + 1) / (n + 1).factorial := by
+    intro n
+    split_ifs with h0
+    · rfl
+    · have : Real.pi * (1 + ξ) = 0 :=
+        le_antisymm (not_lt.1 h0) (mul_nonneg hπ.le (by linarith [hξ.1]))
+      simp [this]
+  simp only [hval] at hsecond
   change ∫ x : ℝ, H x = _
   rw [← hshift]
   simp only [hdec]
-  rw [integral_const_mul, integral_add hint0 hint1, hfirst, zero_add, ← hsecond.tsum_eq,
+  rw [integral_const_mul, integral_add (integrable_exp_comp_div hGd _ one_pos c)
+      (integrable_exp_comp_div hGd _ one_pos (-c)), hfirst, zero_add, ← hsecond.tsum_eq,
     ← tsum_mul_left, fourierSeries_eq, ← tsum_mul_left]
   refine tsum_congr fun n ↦ ?_
   have hπ0 : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.2 hπ.ne'
@@ -553,12 +534,7 @@ private lemma exists_norm_twistedProd_le (hφ : IsExtremal 1 φ) (hτ : IsZeroSe
         · exact le_max_left _ _
         · exact Real.one_le_exp (by positivity)
   · have hz0 : z ≠ 0 := norm_pos_iff.1 (one_pos.trans_le hz)
-    have hsmall : ‖1 / (2 * Real.pi * I * C₁ * z)‖ ≤ (2 * Real.pi * C₁)⁻¹ := by
-      rw [norm_div, norm_one, one_div]
-      refine inv_anti₀ (by positivity) ?_
-      simp only [norm_mul, norm_I, norm_real, Real.norm_of_nonneg hπ.le,
-        Real.norm_of_nonneg hC.le, Complex.norm_ofNat, mul_one]
-      exact le_mul_of_one_le_right (by positivity) hz
+    have hsmall := norm_one_div_two_pi_C₁_le hz
     have hX := hM (1 / (2 * Real.pi * I * C₁ * z)) (by simpa only [mem_closedBall_zero_iff])
     have hY := hM (-(1 / (2 * Real.pi * I * C₁ * z)))
       (by simpa only [mem_closedBall_zero_iff, norm_neg])
@@ -708,18 +684,13 @@ private lemma order_le (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) {r : ℝ}
     _ ≤ Real.pi * K / (2 * C₁) * (Real.exp (B + B * √T) * Real.exp (t ^ r)) := by gcongr
     _ = _ := by ring
 
-/-- If `h` has order less than `1/2`, then `Φ²` has exponential type `0`. -/
-private lemma exists_norm_taylorCoeff0_le_of_order_lt (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ)
-    {r K : ℝ} (hr0 : 0 < r) (hr : r < 1 / 2) (hK : ∀ z : ℂ,
-      ‖fourierSeries (twistedProd τ) z‖ ≤ K * Real.exp (‖z‖ ^ r)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ M : ℝ, ∀ n : ℕ,
-      ‖taylorCoeff0 (fun w ↦ twistedProd τ w ^ 2) n‖ * n.factorial ≤ M * ε ^ n := by
-  have hπ := Real.pi_pos
+/-- The Taylor coefficients of `v ↦ h(1 - 2𝒞₁v)` are those of `Φ²`, shifted. -/
+private lemma taylorCoeff0_fourierSeries_succ (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) (n : ℕ) :
+    taylorCoeff0 (fun v ↦ fourierSeries (twistedProd τ) (1 - 2 * C₁ * v)) (n + 1) =
+      Real.pi * (taylorCoeff0 (fun w ↦ twistedProd τ w ^ 2) n / (n + 1).factorial) := by
   have hC : 0 < C₁ := C₁_pos
   have hGd := differentiable_sq_twistedProd hφ hτ
   set a := taylorCoeff0 (fun w ↦ twistedProd τ w ^ 2) with ha
-  have hK0 : 0 ≤ K :=
-    nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hK 0)) (Real.exp_pos _)
   set H : ℂ → ℂ := fun v ↦ fourierSeries (twistedProd τ) (1 - 2 * C₁ * v) with hH
   have hHd : Differentiable ℂ H :=
     (differentiable_fourierSeries hφ hτ).comp (by fun_prop)
@@ -739,7 +710,23 @@ private lemma exists_norm_taylorCoeff0_le_of_order_lt (hφ : IsExtremal 1 φ) (h
     simp only [hH, fourierSeries_eq, hv, hc, Finset.sum_range_one, ite_true, zero_mul,
       sub_zero, Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false, Nat.add_sub_cancel]
     exact h.congr_fun fun n ↦ by ring
-  have htc := taylorCoeff0_eq_of_hasSum hHd hsum
+  rw [taylorCoeff0_eq_of_hasSum hHd hsum]
+  simp [hc]
+
+/-- If `h` has order less than `1/2`, then `Φ²` has exponential type `0`. -/
+private lemma exists_norm_taylorCoeff0_le_of_order_lt (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ)
+    {r K : ℝ} (hr0 : 0 < r) (hr : r < 1 / 2) (hK : ∀ z : ℂ,
+      ‖fourierSeries (twistedProd τ) z‖ ≤ K * Real.exp (‖z‖ ^ r)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ M : ℝ, ∀ n : ℕ,
+      ‖taylorCoeff0 (fun w ↦ twistedProd τ w ^ 2) n‖ * n.factorial ≤ M * ε ^ n := by
+  have hπ := Real.pi_pos
+  have hC : 0 < C₁ := C₁_pos
+  set a := taylorCoeff0 (fun w ↦ twistedProd τ w ^ 2)
+  have hK0 : 0 ≤ K :=
+    nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hK 0)) (Real.exp_pos _)
+  set H : ℂ → ℂ := fun v ↦ fourierSeries (twistedProd τ) (1 - 2 * C₁ * v)
+  have hHd : Differentiable ℂ H :=
+    (differentiable_fourierSeries hφ hτ).comp (by fun_prop)
   set B := 2 * C₁ * Real.exp 1 / ε with hB
   set δ := r⁻¹ - 2 with hδ
   have hδ0 : 0 < δ := by
@@ -774,9 +761,9 @@ private lemma exists_norm_taylorCoeff0_le_of_order_lt (hφ : IsExtremal 1 φ) (h
     refine (Real.rpow_add_le_add_rpow zero_le_one (by positivity) hr0.le (by linarith)).trans_eq ?_
     rw [Real.one_rpow, Real.rpow_inv_rpow hm0.le hr0.ne']
   have h := norm_taylorCoeff0_le hHd hR0 hbound m
-  have hcm : c m = Real.pi * (a n / m.factorial) := by
-    simp [hc, hm]
-  rw [htc, hcm, norm_mul, norm_div, norm_real, Real.norm_of_nonneg hπ.le,
+  have hcm : taylorCoeff0 H m = Real.pi * (a n / m.factorial) :=
+    taylorCoeff0_fourierSeries_succ hφ hτ n
+  rw [hcm, norm_mul, norm_div, norm_real, Real.norm_of_nonneg hπ.le,
     Complex.norm_natCast] at h
   have h2 : ‖a n‖ ≤ K * Real.exp (1 + m) / R ^ m * m.factorial / Real.pi := by
     rw [le_div_iff₀ hπ]

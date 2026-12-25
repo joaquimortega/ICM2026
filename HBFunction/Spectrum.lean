@@ -8,14 +8,18 @@ module
 public import HBFunction.Commutation
 public import HBFunction.Legendre
 public import HBFunction.Spectrum.Eigenvalues
-public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
-public import Mathlib.Analysis.Calculus.SmoothSeries
-public import Mathlib.Analysis.Complex.TaylorSeries
-public import Mathlib.Analysis.Complex.LocallyUniformLimit
-public import Mathlib.Analysis.Normed.Lp.lpSpace
+public import HBFunction.FourierTransform.Taylor
 
 /-!
 # The spectrum of `𝓛_{a,b}`
+
+The eigenvalues of `𝓛_{a,b}`, `a, b ≠ 0`, form an infinite discrete set, and the large ones are
+`n (n + 1) + O(1/n)` (A. Bondarenko, J. Ortega-Cerdà, D. Radchenko, K. Seip, *The
+Hörmander–Bernhardsson extremal function*, arXiv 2504.05205). An eigenfunction of `𝓛_{a,1}` is the
+Fourier transform of a Legendre series `∑ i^m x_m P_m` on `(-1, 1)`, where `x ∈ ℓ²` is an
+eigenvector of the tridiagonal matrix `triMul a`: the coefficients `x` of a given eigenfunction come
+from the third order equation of `f(z) f(-z)`. The eigenvalues of the matrix are studied in
+`HBFunction.Spectrum.Eigenvalues`.
 
 Module document: `blueprint/M11_Spectrum.md`.
 -/
@@ -220,17 +224,13 @@ private theorem contDiff_legSeries {x : ℕ → ℂ} (hx : ∀ r : ℝ, Summable
   rw [contDiff_one_iff_deriv, hd]
   exact ⟨hdiff 1, (hdiff 2).continuous⟩
 
-/-- `L_a g = ev g` for the Legendre series `g` of an eigenvector of the matrix. -/
-private theorem legSeries_ode {x : ℕ → ℂ} (hx : ∀ r : ℝ, Summable fun m ↦ ‖x m‖ * r ^ m)
-    (h : ∀ m, triMul a x m = ev * x m) (ξ : ℝ) :
-    deriv (fun η : ℝ ↦ ((η : ℂ) ^ 2 - 1) * deriv (legSeries x 0) η) ξ -
-      I * a * ξ * legSeries x 0 ξ = ev * legSeries x 0 ξ := by
-  set c : ℕ → ℂ := fun m ↦ I ^ m * x m with hc
+/-- The differential operator `g ↦ ((ξ² - 1) g')'` on the Legendre series, term by term. -/
+private theorem hasSum_sturmLiouville_legSeries {x : ℕ → ℂ}
+    (hx : ∀ r : ℝ, Summable fun m ↦ ‖x m‖ * r ^ m) (ξ : ℝ) :
+    HasSum (fun m ↦ I ^ m * x m * diagE m * (legendreP m ξ : ℂ))
+      (deriv (fun η : ℝ ↦ ((η : ℂ) ^ 2 - 1) * legSeries x 1 η) ξ) := by
+  set c : ℕ → ℂ := fun m ↦ I ^ m * x m
   set P : ℕ → ℂ := fun m ↦ (legendreP m ξ : ℂ) with hP
-  have hg : legSeries x 0 ξ = ∑' m, c m * P m := by rw [legSeries_zero]
-  have hs0 : Summable fun m ↦ c m * P m := by
-    simpa only [iteratedDeriv_zero] using summable_legSeries hx 0 ξ
-  -- the second order part
   have hD : HasDerivAt (fun η : ℝ ↦ ((η : ℂ) ^ 2 - 1) * legSeries x 1 η)
       (2 * ξ * legSeries x 1 ξ + ((ξ : ℂ) ^ 2 - 1) * legSeries x 2 ξ) ξ := by
     have h1 : HasDerivAt (fun η : ℝ ↦ (η : ℂ) ^ 2 - 1) (2 * (ξ : ℂ)) ξ := by
@@ -262,30 +262,47 @@ private theorem legSeries_ode {x : ℕ → ℂ} (hx : ∀ r : ℝ, Summable fun 
     (((summable_legSeries hx 1 ξ).hasSum.mul_left (2 * (ξ : ℂ))).add
       ((summable_legSeries hx 2 ξ).hasSum.mul_left ((ξ : ℂ) ^ 2 - 1))).congr_fun
       fun m ↦ (hterm m).symm
-  -- the multiplication by `ξ`, with the recursion of Bonnet
+  rw [hD.deriv]
+  exact hs2
+
+/-- Bonnet's recursion, solved for `ξ P_m`. -/
+private theorem ofReal_mul_legendreP (m : ℕ) (ξ : ℝ) :
+    (ξ : ℂ) * (legendreP m ξ : ℂ) = ((m : ℂ) + 1) / (2 * m + 1) * (legendreP (m + 1) ξ : ℂ) +
+      (m : ℂ) / (2 * m + 1) * (legendreP (m - 1) ξ : ℂ) := by
+  have hodd : (2 * (m : ℂ) + 1) ≠ 0 := by
+    exact_mod_cast (show 2 * m + 1 ≠ 0 by omega)
+  have h : (2 * (m : ℂ) + 1) * ((ξ : ℂ) * (legendreP m ξ : ℂ)) =
+      ((m : ℂ) + 1) * (legendreP (m + 1) ξ : ℂ) + (m : ℂ) * (legendreP (m - 1) ξ : ℂ) := by
+    cases m with
+    | zero => simp
+    | succ k =>
+      have := congrArg (fun t : ℝ ↦ (t : ℂ)) (legendreP_recursion k ξ)
+      push_cast at this
+      simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one]
+      linear_combination this
+  rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, eq_div_iff hodd]
+  linear_combination h
+
+/-- Multiplication of the Legendre series by `ξ`, with the recursion of Bonnet. -/
+private theorem hasSum_mul_legSeries {x : ℕ → ℂ}
+    (hx : ∀ r : ℝ, Summable fun m ↦ ‖x m‖ * r ^ m) (ξ : ℝ) :
+    HasSum (fun n : ℕ ↦
+        I ^ (n - 1) * x (n - 1) * ((n : ℂ) / (2 * n - 1)) * (legendreP n ξ : ℂ) +
+          I ^ (n + 1) * x (n + 1) * (((n : ℂ) + 1) / (2 * n + 3)) * (legendreP n ξ : ℂ))
+      (ξ * legSeries x 0 ξ) := by
+  set c : ℕ → ℂ := fun m ↦ I ^ m * x m with hc
+  set P : ℕ → ℂ := fun m ↦ (legendreP m ξ : ℂ) with hP
+  have hg : legSeries x 0 ξ = ∑' m, c m * P m := by rw [legSeries_zero]
+  have hs0 : Summable fun m ↦ c m * P m := by
+    simpa only [iteratedDeriv_zero] using summable_legSeries hx 0 ξ
   set u : ℕ → ℂ := fun n ↦ c (n - 1) * ((n : ℂ) / (2 * n - 1)) * P n with hu
   set v : ℕ → ℂ := fun n ↦ c (n + 1) * (((n : ℂ) + 1) / (2 * n + 3)) * P n with hv
   set u₁ : ℕ → ℂ := fun m ↦ c m * (((m : ℂ) + 1) / (2 * m + 1)) * P (m + 1) with hu₁
   set v₁ : ℕ → ℂ := fun m ↦ c m * ((m : ℂ) / (2 * m + 1)) * P (m - 1) with hv₁
-  have hodd : ∀ m : ℕ, (2 * (m : ℂ) + 1) ≠ 0 := fun m ↦ by
-    exact_mod_cast (show 2 * m + 1 ≠ 0 by omega)
   have hbon : ∀ m, (ξ : ℂ) * (c m * P m) = u₁ m + v₁ m := by
     intro m
-    have key : (ξ : ℂ) * P m = ((m : ℂ) + 1) / (2 * m + 1) * P (m + 1) +
-        (m : ℂ) / (2 * m + 1) * P (m - 1) := by
-      have h2 : (2 * (m : ℂ) + 1) * ((ξ : ℂ) * P m) =
-          ((m : ℂ) + 1) * P (m + 1) + (m : ℂ) * P (m - 1) := by
-        cases m with
-        | zero => simp [hP]
-        | succ k =>
-          have := congrArg (fun t : ℝ ↦ (t : ℂ)) (legendreP_recursion k ξ)
-          push_cast at this
-          simp only [hP, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one]
-          linear_combination this
-      rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, eq_div_iff (hodd m)]
-      linear_combination h2
-    simp only [hu₁, hv₁]
-    linear_combination c m * key
+    simp only [hu₁, hv₁, hP]
+    linear_combination c m * ofReal_mul_legendreP m ξ
   obtain ⟨K, hK⟩ := exists_abs_iteratedDeriv_legendreP_le_of_one_le 0
     (R := |ξ| + 1) (by simp)
   have hPK : ∀ m, ‖P m‖ ≤ K * (16 * (|ξ| + 1)) ^ m := fun m ↦ by
@@ -332,31 +349,42 @@ private theorem legSeries_ode {x : ℕ → ℂ} (hx : ∀ r : ℝ, Summable fun 
   have hxg : (ξ : ℂ) * legSeries x 0 ξ = (∑' m, u₁ m) + ∑' m, v₁ m := by
     rw [hg, ← tsum_mul_left, ← hsu₁.tsum_add hsv₁]
     exact tsum_congr hbon
+  rw [hxg]
+  exact hHu.add hHv
+
+/-- `L_a g = ev g` for the Legendre series `g` of an eigenvector of the matrix. -/
+private theorem legSeries_ode {x : ℕ → ℂ} (hx : ∀ r : ℝ, Summable fun m ↦ ‖x m‖ * r ^ m)
+    (h : ∀ m, triMul a x m = ev * x m) (ξ : ℝ) :
+    deriv (fun η : ℝ ↦ ((η : ℂ) ^ 2 - 1) * deriv (legSeries x 0) η) ξ -
+      I * a * ξ * legSeries x 0 ξ = ev * legSeries x 0 ξ := by
+  have hs0 : HasSum (fun m ↦ I ^ m * x m * (legendreP m ξ : ℂ)) (legSeries x 0 ξ) := by
+    rw [legSeries_zero]
+    simpa only [iteratedDeriv_zero] using (summable_legSeries hx 0 ξ).hasSum
   -- the three terms together are the product with the matrix
-  have htot : HasSum (fun m ↦ c m * diagE m * P m - I * a * (u m + v m))
-      (2 * ξ * legSeries x 1 ξ + ((ξ : ℂ) ^ 2 - 1) * legSeries x 2 ξ -
-        I * a * ((∑' m, u₁ m) + ∑' m, v₁ m)) :=
-    hs2.sub ((hHu.add hHv).mul_left (I * a))
-  have heq : ∀ m, c m * diagE m * P m - I * a * (u m + v m) = ev * (c m * P m) := by
+  have htot := (hasSum_sturmLiouville_legSeries hx ξ).sub
+    ((hasSum_mul_legSeries hx ξ).mul_left (I * a))
+  have heq : ∀ m : ℕ, I ^ m * x m * diagE m * (legendreP m ξ : ℂ) -
+      I * a * (I ^ (m - 1) * x (m - 1) * ((m : ℂ) / (2 * m - 1)) * (legendreP m ξ : ℂ) +
+        I ^ (m + 1) * x (m + 1) * (((m : ℂ) + 1) / (2 * m + 3)) * (legendreP m ξ : ℂ)) =
+      ev * (I ^ m * x m * (legendreP m ξ : ℂ)) := by
     intro m
+    set P : ℂ := (legendreP m ξ : ℂ)
     have hrow := h m
     rw [triMul_eq_sub, offDiag] at hrow
-    have hv' : v m = I ^ m * I * x (m + 1) * (((m : ℂ) + 1) / (2 * m + 3)) * P m := by
-      simp only [hv, hc, pow_succ]
-    have hu' : I * u m = I ^ m * ((m : ℂ) / (2 * m - 1)) * x (m - 1) * P m := by
+    have hu : I * (I ^ (m - 1) * x (m - 1) * ((m : ℂ) / (2 * m - 1)) * P) =
+        I ^ m * ((m : ℂ) / (2 * m - 1)) * x (m - 1) * P := by
       cases m with
-      | zero => simp [hu]
+      | zero => simp
       | succ k =>
-        simp only [hu, hc, Nat.add_sub_cancel, pow_succ]
+        simp only [Nat.add_sub_cancel, pow_succ]
         ring
-    rw [hv']
-    simp only [hc]
-    linear_combination (I ^ m * P m) * hrow - a * hu' -
-      (a * I ^ m * x (m + 1) * (((m : ℂ) + 1) / (2 * m + 3)) * P m) * I_sq
-  have hfin := (htot.congr_fun fun m ↦ (heq m).symm).unique (hs0.hasSum.mul_left ev)
+    rw [pow_succ I m]
+    linear_combination (I ^ m * P) * hrow - a * hu -
+      (a * I ^ m * x (m + 1) * (((m : ℂ) + 1) / (2 * m + 3)) * P) * I_sq
+  have hfin := (htot.congr_fun fun m ↦ (heq m).symm).unique (hs0.mul_left ev)
   have hd1 : deriv (legSeries x 0) = legSeries x 1 :=
     funext fun η ↦ (hasDerivAt_legSeries hx 0 η).deriv
-  rw [hd1, hD.deriv, mul_assoc (I * a), hxg, hg, hfin]
+  rw [hd1, mul_assoc (I * a), hfin]
 
 private theorem integral_legSeries {x : ℕ → ℂ}
     (hx : ∀ r : ℝ, Summable fun m ↦ ‖x m‖ * r ^ m) :
@@ -454,14 +482,19 @@ private theorem iteratedDeriv_pow_mul_zero {G : ℂ → ℂ} (hG : ContDiff ℂ 
       push_cast
       ring
 
-/-- The recursion for the even Taylor coefficients `u_n` of `f(z) f(-z)`. -/
-private theorem taylor_even {f : ℂ → ℂ} (hf : IsEigenfunction a 1 ev f) (u : ℕ → ℂ)
-    (hu : ∀ n, u n = iteratedDeriv (2 * n) (fun w ↦ f w * f (-w)) 0 / (2 * n).factorial) :
-    -2 * a ^ 2 * u 1 = 4 * ev * u 0 ∧ ∀ m : ℕ,
-      (2 * m + 2) * (2 * m + 3) * (2 * m + 4) * u (m + 1) + 8 * (m + 1) * u m -
-        a ^ 2 * (2 * m + 4) * u (m + 2) = 4 * ev * (2 * m + 3) * u (m + 1) := by
-  set F : ℂ → ℂ := fun w ↦ f w * f (-w) with hF
-  have hFd : Differentiable ℂ F := hf.1.mul (hf.1.comp differentiable_neg)
+/-- The third order equation of `F(z) = f(z) f(-z)`, differentiated `N` times at `0`. -/
+private theorem iteratedDeriv_thirdOrder_zero {f : ℂ → ℂ} (hf : IsEigenfunction a 1 ev f)
+    {F : ℂ → ℂ} (hF : F = fun w ↦ f w * f (-w)) (N : ℕ) :
+    (N.descFactorial 4 : ℂ) * iteratedDeriv (N - 4 + 3) F 0 +
+      6 * (N.descFactorial 3 * iteratedDeriv (N - 3 + 2) F 0) +
+      4 * (N.descFactorial 4 * iteratedDeriv (N - 4 + 1) F 0) +
+      (6 - 4 * ev) * (N.descFactorial 2 * iteratedDeriv (N - 2 + 1) F 0) -
+      a ^ 2 * iteratedDeriv (N + 1) F 0 +
+      8 * (N.descFactorial 3 * iteratedDeriv (N - 3) F 0) -
+      4 * ev * (N.descFactorial 1 * iteratedDeriv (N - 1) F 0) = 0 := by
+  have hFd : Differentiable ℂ F := by
+    rw [hF]
+    exact hf.1.mul (hf.1.comp differentiable_neg)
   have hFc : ContDiff ℂ (⊤ : ℕ∞) F := hFd.contDiff
   have hDc : ∀ j, ContDiff ℂ (⊤ : ℕ∞) (iteratedDeriv j F) := fun j ↦ by
     rw [iteratedDeriv_eq_iterate]
@@ -483,42 +516,43 @@ private theorem taylor_even {f : ℂ → ℂ} (hf : IsEigenfunction a 1 ev f) (u
     · have hz0 : z ≠ 0 := hz
       have h := hf.thirdOrder hz0
       rw [← hF] at h
-      have h0 : F z = f z * f (-z) := rfl
+      have h0 : F z = f z * f (-z) := congrFun hF z
       rw [← h0, ← iteratedDeriv_one] at h
       simp only [ht, iteratedDeriv_zero, pow_zero, one_mul, pow_one]
       field_simp at h
       linear_combination h
-  have key : ∀ N : ℕ, (N.descFactorial 4 : ℂ) * iteratedDeriv (N - 4 + 3) F 0 +
-      6 * (N.descFactorial 3 * iteratedDeriv (N - 3 + 2) F 0) +
-      4 * (N.descFactorial 4 * iteratedDeriv (N - 4 + 1) F 0) +
-      (6 - 4 * ev) * (N.descFactorial 2 * iteratedDeriv (N - 2 + 1) F 0) -
-      a ^ 2 * iteratedDeriv (N + 1) F 0 +
-      8 * (N.descFactorial 3 * iteratedDeriv (N - 3) F 0) -
-      4 * ev * (N.descFactorial 1 * iteratedDeriv (N - 1) F 0) = 0 := by
-    intro N
-    have hT : ∀ k j, iteratedDeriv N (t k j) 0 =
-        N.descFactorial k * iteratedDeriv (N - k + j) F 0 := by
-      intro k j
-      rw [ht]
-      dsimp only
-      rw [iteratedDeriv_pow_mul_zero (hDc j)]
-      simp only [iteratedDeriv_eq_iterate, Function.iterate_add_apply]
-    have hc : ∀ k j, ContDiffAt ℂ N (t k j) 0 := fun k j ↦
-      (contDiff_infty.1 (htc k j) N).contDiffAt
-    have h := congrArg (fun G ↦ iteratedDeriv N G 0) hE
-    rw [iteratedDeriv_fun_sub, iteratedDeriv_fun_add, iteratedDeriv_fun_sub,
-      iteratedDeriv_fun_add, iteratedDeriv_fun_add, iteratedDeriv_fun_add] at h
-    · simp only [iteratedDeriv_const_mul_field, hT, iteratedDeriv_const] at h
-      simpa using h
-    all_goals
-      have := hc 4 3
-      have := hc 3 2
-      have := hc 4 1
-      have := hc 2 1
-      have := hc 0 1
-      have := hc 3 0
-      have := hc 1 0
-      fun_prop
+  have hT : ∀ k j, iteratedDeriv N (t k j) 0 =
+      N.descFactorial k * iteratedDeriv (N - k + j) F 0 := by
+    intro k j
+    rw [ht]
+    dsimp only
+    rw [iteratedDeriv_pow_mul_zero (hDc j)]
+    simp only [iteratedDeriv_eq_iterate, Function.iterate_add_apply]
+  have hc : ∀ k j, ContDiffAt ℂ N (t k j) 0 := fun k j ↦
+    (contDiff_infty.1 (htc k j) N).contDiffAt
+  have h := congrArg (fun G ↦ iteratedDeriv N G 0) hE
+  rw [iteratedDeriv_fun_sub, iteratedDeriv_fun_add, iteratedDeriv_fun_sub,
+    iteratedDeriv_fun_add, iteratedDeriv_fun_add, iteratedDeriv_fun_add] at h
+  · simp only [iteratedDeriv_const_mul_field, hT, iteratedDeriv_const] at h
+    simpa using h
+  all_goals
+    have := hc 4 3
+    have := hc 3 2
+    have := hc 4 1
+    have := hc 2 1
+    have := hc 0 1
+    have := hc 3 0
+    have := hc 1 0
+    fun_prop
+
+/-- The recursion for the even Taylor coefficients `u_n` of `f(z) f(-z)`. -/
+private theorem taylor_even {f : ℂ → ℂ} (hf : IsEigenfunction a 1 ev f) (u : ℕ → ℂ)
+    (hu : ∀ n, u n = iteratedDeriv (2 * n) (fun w ↦ f w * f (-w)) 0 / (2 * n).factorial) :
+    -2 * a ^ 2 * u 1 = 4 * ev * u 0 ∧ ∀ m : ℕ,
+      (2 * m + 2) * (2 * m + 3) * (2 * m + 4) * u (m + 1) + 8 * (m + 1) * u m -
+        a ^ 2 * (2 * m + 4) * u (m + 2) = 4 * ev * (2 * m + 3) * u (m + 1) := by
+  set F : ℂ → ℂ := fun w ↦ f w * f (-w) with hF
+  have key := iteratedDeriv_thirdOrder_zero hf hF
   have hD : ∀ n, iteratedDeriv (2 * n) F 0 = (2 * n).factorial * u n := fun n ↦ by
     have : ((2 * n).factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
     rw [hu, mul_div_cancel₀ _ this]
@@ -585,6 +619,70 @@ private theorem taylor_even {f : ℂ → ℂ} (hf : IsEigenfunction a 1 ev f) (u
     rw [← hq] at h
     linear_combination h
 
+/-- The recursion for the even Taylor coefficients `u_n` says that `(2n + 1) (-a/2)^n u_n` is an
+eigenvector of the tridiagonal matrix. -/
+private theorem triMul_eq_of_taylor_rec {u y : ℕ → ℂ}
+    (hy : y = fun n : ℕ ↦ (2 * (n : ℂ) + 1) * (-a / 2) ^ n * u n)
+    (hr0 : -2 * a ^ 2 * u 1 = 4 * ev * u 0)
+    (hr : ∀ m : ℕ, (2 * m + 2) * (2 * m + 3) * (2 * m + 4) * u (m + 1) + 8 * (m + 1) * u m -
+      a ^ 2 * (2 * m + 4) * u (m + 2) = 4 * ev * (2 * m + 3) * u (m + 1)) (m : ℕ) :
+    triMul a y m = ev * y m := by
+  rw [triMul_eq_sub]
+  cases m with
+  | zero =>
+    simp only [diagE, offDiag, hy, Nat.cast_zero, Nat.cast_one, zero_add, zero_div, mul_zero,
+      zero_mul, zero_sub, pow_zero, pow_one, mul_one, one_mul]
+    linear_combination (1 / 4 : ℂ) * hr0
+  | succ m =>
+    have h1 : (2 * (m : ℂ) + 1) ≠ 0 := by exact_mod_cast (show 2 * m + 1 ≠ 0 by omega)
+    have h2 : (2 * (m : ℂ) + 5) ≠ 0 := by exact_mod_cast (show 2 * m + 5 ≠ 0 by omega)
+    have e1 : (((m + 1 : ℕ) : ℂ) / (2 * ((m + 1 : ℕ) : ℂ) - 1)) * y m =
+        ((m : ℂ) + 1) * (-a / 2) ^ m * u m := by
+      have : (2 * ((m + 1 : ℕ) : ℂ) - 1) = 2 * m + 1 := by push_cast; ring
+      rw [this, div_mul_eq_mul_div, div_eq_iff h1]
+      simp only [hy, Nat.cast_add_one]
+      ring
+    have e2 : ((((m + 1 : ℕ) : ℂ) + 1) / (2 * ((m + 1 : ℕ) : ℂ) + 3)) * y (m + 2) =
+        ((m : ℂ) + 2) * (-a / 2) ^ (m + 2) * u (m + 2) := by
+      have : (2 * ((m + 1 : ℕ) : ℂ) + 3) = 2 * m + 5 := by push_cast; ring
+      rw [this, div_mul_eq_mul_div, div_eq_iff h2]
+      simp only [hy]
+      push_cast
+      ring
+    rw [offDiag, Nat.add_sub_cancel, mul_assoc a, e1, mul_assoc a, e2]
+    simp only [diagE, hy, pow_succ, Nat.cast_add_one]
+    linear_combination ((-a / 2) ^ m * (-a / 2) / 4) * hr m
+
+/-- The vector `(2n + 1) (-a/2)^n F^{(2n)}(0)/(2n)!` of an entire function `F` is summable. -/
+private theorem summable_norm_evenCoeff (a : ℂ) {F : ℂ → ℂ} (hF : Differentiable ℂ F) :
+    Summable fun n : ℕ ↦
+      ‖(2 * (n : ℂ) + 1) * (-a / 2) ^ n * taylorCoeff0 F (2 * n)‖ := by
+  set R : ℝ := 3 * ‖a‖ / 2 + 1 with hR
+  have hR0 : 0 ≤ R := by positivity
+  have hR1 : 1 ≤ R := by
+    have := norm_nonneg a
+    linarith
+  have hT := (summable_norm_taylorCoeff0 hF hR0).comp_injective (i := fun n ↦ 2 * n)
+    (mul_right_injective₀ two_ne_zero)
+  refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) hT
+  have h1 : ‖(2 * (n : ℂ) + 1)‖ ≤ 3 ^ n := by
+    have : (2 * (n : ℂ) + 1) = ((2 * n + 1 : ℕ) : ℂ) := by push_cast; ring
+    rw [this, Complex.norm_natCast]
+    have h2 := one_add_mul_le_pow (show (-2 : ℝ) ≤ 2 by norm_num) n
+    rw [show (1 : ℝ) + 2 = 3 by norm_num] at h2
+    push_cast
+    linarith
+  have h3 : 3 * (‖a‖ / 2) ≤ R ^ 2 := by
+    have := le_self_pow₀ hR1 two_ne_zero
+    linarith
+  simp only [Function.comp_apply]
+  rw [norm_mul, norm_mul, norm_pow, norm_div, norm_neg, RCLike.norm_ofNat, pow_mul,
+    mul_comm ‖taylorCoeff0 F (2 * n)‖]
+  refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+  calc _ ≤ 3 ^ n * (‖a‖ / 2) ^ n := by gcongr
+    _ = (3 * (‖a‖ / 2)) ^ n := (mul_pow _ _ _).symm
+    _ ≤ (R ^ 2) ^ n := by gcongr
+
 /-- **The Legendre series of the Fourier transform of an eigenfunction** of `𝓛_{a,1}`: the
 coefficients are an eigenvector of the tridiagonal matrix. -/
 theorem IsEigenfunction.exists_legendre (ha : a ≠ 0) {f : ℂ → ℂ} (hf : IsEigenfunction a 1 ev f) :
@@ -592,77 +690,15 @@ theorem IsEigenfunction.exists_legendre (ha : a ≠ 0) {f : ℂ → ℂ} (hf : I
       ∀ z, f z = ∫ ξ in (-1 : ℝ)..1, (∑' m, I ^ m * x m * legendreP m ξ) * exp (I * ξ * z) := by
   set F : ℂ → ℂ := fun w ↦ f w * f (-w) with hF
   have hFd : Differentiable ℂ F := hf.1.mul (hf.1.comp differentiable_neg)
-  set u : ℕ → ℂ := fun n ↦ iteratedDeriv (2 * n) F 0 / (2 * n).factorial with hu
+  set u : ℕ → ℂ := fun n ↦ taylorCoeff0 F (2 * n) with hu
   obtain ⟨hr0, hr⟩ := taylor_even hf u fun n ↦ rfl
   set y : ℕ → ℂ := fun n ↦ (2 * n + 1) * (-a / 2) ^ n * u n with hy
-  have hrow : ∀ m, triMul a y m = ev * y m := by
-    intro m
-    rw [triMul_eq_sub]
-    cases m with
-    | zero =>
-      simp only [diagE, offDiag, hy, Nat.cast_zero, Nat.cast_one, zero_add, zero_div, mul_zero,
-        zero_mul, zero_sub, pow_zero, pow_one, mul_one, one_mul]
-      linear_combination (1 / 4 : ℂ) * hr0
-    | succ m =>
-      have h1 : (2 * (m : ℂ) + 1) ≠ 0 := by exact_mod_cast (show 2 * m + 1 ≠ 0 by omega)
-      have h2 : (2 * (m : ℂ) + 5) ≠ 0 := by exact_mod_cast (show 2 * m + 5 ≠ 0 by omega)
-      have e1 : (((m + 1 : ℕ) : ℂ) / (2 * ((m + 1 : ℕ) : ℂ) - 1)) * y m =
-          ((m : ℂ) + 1) * (-a / 2) ^ m * u m := by
-        have : (2 * ((m + 1 : ℕ) : ℂ) - 1) = 2 * m + 1 := by push_cast; ring
-        rw [this, div_mul_eq_mul_div, div_eq_iff h1]
-        simp only [hy, Nat.cast_add_one]
-        ring
-      have e2 : ((((m + 1 : ℕ) : ℂ) + 1) / (2 * ((m + 1 : ℕ) : ℂ) + 3)) * y (m + 2) =
-          ((m : ℂ) + 2) * (-a / 2) ^ (m + 2) * u (m + 2) := by
-        have : (2 * ((m + 1 : ℕ) : ℂ) + 3) = 2 * m + 5 := by push_cast; ring
-        rw [this, div_mul_eq_mul_div, div_eq_iff h2]
-        simp only [hy]
-        push_cast
-        ring
-      rw [offDiag, Nat.add_sub_cancel, mul_assoc a, e1, mul_assoc a, e2]
-      simp only [diagE, hy, pow_succ, Nat.cast_add_one]
-      linear_combination ((-a / 2) ^ m * (-a / 2) / 4) * hr m
-  have hsum : Summable fun n ↦ ‖y n‖ := by
-    set R : ℝ := 3 * ‖a‖ / 2 + 1 with hR
-    have hR0 : 0 ≤ R := by positivity
-    have hR1 : 1 ≤ R := by
-      have := norm_nonneg a
-      linarith
-    have hT : Summable fun k : ℕ ↦
-        (k.factorial : ℂ)⁻¹ • ((R : ℂ) - 0) ^ k • iteratedDeriv k F 0 :=
-      (Complex.hasSum_taylorSeries_on_ball (f := F) (c := 0) (r := R + 1) (z := (R : ℂ))
-        hFd.differentiableOn (by
-          rw [Metric.mem_ball, dist_zero_right, norm_real, Real.norm_of_nonneg hR0]
-          linarith)).summable
-    have hT' := (summable_norm_iff.2 hT).comp_injective (i := fun n ↦ 2 * n)
-      (mul_right_injective₀ two_ne_zero)
-    refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) hT'
-    have h1 : ‖(2 * (n : ℂ) + 1)‖ ≤ 3 ^ n := by
-      have : (2 * (n : ℂ) + 1) = ((2 * n + 1 : ℕ) : ℂ) := by push_cast; ring
-      rw [this, Complex.norm_natCast]
-      have h2 := one_add_mul_le_pow (show (-2 : ℝ) ≤ 2 by norm_num) n
-      norm_num at h2
-      push_cast
-      linarith
-    have h3 : 3 * (‖a‖ / 2) ≤ R ^ 2 := by
-      have := le_self_pow₀ hR1 two_ne_zero
-      linarith
-    have h4 : ‖y n‖ ≤ (R ^ 2) ^ n * ‖u n‖ := by
-      rw [hy]
-      dsimp only
-      rw [norm_mul, norm_mul, norm_pow, norm_div, norm_neg, RCLike.norm_ofNat]
-      refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
-      calc _ ≤ 3 ^ n * (‖a‖ / 2) ^ n := by gcongr
-        _ = (3 * (‖a‖ / 2)) ^ n := (mul_pow _ _ _).symm
-        _ ≤ (R ^ 2) ^ n := by gcongr
-    refine h4.trans (le_of_eq ?_)
-    simp only [Function.comp_apply, sub_zero, smul_eq_mul, norm_mul, norm_inv, norm_pow,
-      norm_real, Real.norm_of_nonneg hR0, Complex.norm_natCast, hu, norm_div, pow_mul]
-    ring
+  have hrow : ∀ m, triMul a y m = ev * y m := triMul_eq_of_taylor_rec hy hr0 hr
+  have hsum : Summable fun n ↦ ‖y n‖ := summable_norm_evenCoeff a hFd
   have hmem : Memℓp y 2 :=
     (memℓp_gen (p := 1) (by simpa using hsum)).of_exponent_ge one_le_two
   have hf0 : f 0 ≠ 0 := hf.apply_zero_ne_zero ha
-  have hy0 : y 0 = f 0 ^ 2 := by simp [hy, hu, hF, sq]
+  have hy0 : y 0 = f 0 ^ 2 := by simp [hy, hu, hF, taylorCoeff0, sq]
   have hyne : y 0 ≠ 0 := hy0 ▸ pow_ne_zero 2 hf0
   have hyne' : y ≠ 0 := fun h ↦ hyne (by rw [h, Pi.zero_apply])
   have hg := (isEigenfunction_of_triMul_eq ha hmem hyne' hrow).2
@@ -726,7 +762,7 @@ theorem spectrumOp_infinite_discrete (ha : a ≠ 0) (hb : b ≠ 0) :
     rw [hset]
     exact finite_isMatrixEigenvalue_inter hab
   refine ⟨?_, ?_, hfin⟩
-  · obtain ⟨N, K, R, e, -, he, hinj, -⟩ := asymptotic_isMatrixEigenvalue hab
+  · obtain ⟨N, K, R, e, -, he, hinj, -⟩ := asymptotic_isMatrixEigenvalue (a * b)
     refine ((Ici_infinite N).image hinj).mono ?_
     rintro _ ⟨n, hn, rfl⟩
     exact (mem_spectrumOp_iff_bounded hab).2 (he n hn).1
@@ -750,6 +786,6 @@ theorem spectrumOp_asymptotic (ha : a ≠ 0) (hb : b ≠ 0) :
   have hab : a * b ≠ 0 := mul_ne_zero ha hb
   rw [spectrumOp_eq hb]
   simp only [mem_spectrumOp_iff_bounded hab]
-  exact asymptotic_isMatrixEigenvalue hab
+  exact asymptotic_isMatrixEigenvalue (a * b)
 
 end HBFunction

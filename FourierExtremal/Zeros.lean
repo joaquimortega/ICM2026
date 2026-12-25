@@ -8,11 +8,16 @@ module
 public import FourierExtremal.General
 public import HBFunction.TwistedProduct
 public import PointEvaluation.Dense
-public import PointEvaluation.Convex
 public import HormanderBernhardsson.Main
 
 /-!
 # Section 4: the zeros of the extremal functions
+
+The statements of Section 4 of J. Ortega-Cerdà, *Some Fourier extremal problems*: the orthogonality
+relation, the location and separation of the zeros of `φ_p`, and the characterizations of `φ₁` by a
+convolution equation and by a system of equations. They are deduced from the formalizations of the
+papers on point evaluation in Paley–Wiener spaces (`PointEvaluation`) and on the
+Hörmander–Bernhardsson function (`HormanderBernhardsson`, `HBFunction`).
 -/
 
 @[expose] public section

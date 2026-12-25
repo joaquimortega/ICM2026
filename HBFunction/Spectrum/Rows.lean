@@ -6,8 +6,6 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import HBFunction.Defs
-public import Mathlib.Analysis.Complex.LocallyUniformLimit
-public import Mathlib.Analysis.SpecificLimits.Normed
 
 /-!
 # The rows of the tridiagonal matrix

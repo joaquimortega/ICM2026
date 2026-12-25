@@ -10,3 +10,8 @@
 **`Zeros`.** `orthogonality`: `IsExtremal.integral_mul_rational_eq_zero`. `theorem4_1`: `IsExtremal.uniformlyDiscrete`, `IsExtremal.exists_iUnion_uniformlyDiscrete`, `IsExtremal.uniformlyDense`. `theorem4_2`: `HB.theorem1_forall`. `lemma4_3`: `HB.lemma1` and `IsAdmissible.zeroProd_mem_PW`. `lemma4_3_of_one_lt`: upper bound `pointConst_rpow_le_eLpNorm`, lower bound `norm_rpow_le_pointConst_mul` with `f = φ` and the root `1/p`.
  `isExtremal_iff_conv_eq`: `HasForm.isExtremal_of_conv_eq`, `conv_eq_of_isExtremal`. `isExtremal_iff_system`: `HasForm.isExtremal_iff_isSolution`. `existsUnique_system`: `HB.existsUnique_isSolution`.
 **`Sections56`.** Already one line each.
+
+## Implementation notes
+
+* `SmallPSharp`: in both series the first four terms are kept and the Taylor polynomial of the exponential is applied to them; the following terms are grouped in blocks, replaced by one monomial (lower bound, first integral) or by two monomials (upper bound, second integral), by convexity in the exponent. The interval is not split.
+* `lemma3_3`: the two counts of zeros are `zerosBetween_eq_of_mem_Ioo_pos/neg`; the sum over the intervals is `hasSum_integral_union_Ioc`.

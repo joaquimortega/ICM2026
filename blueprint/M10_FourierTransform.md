@@ -13,3 +13,9 @@
   and `|h(z)| ≤ K cosh(A'√(1+|z|)) ≤ K_re^{|z|^r}` for `r > 1/2`.
  *At least 1/2.* Suppose `|h(z)| ≤ Ke^{|z|^r}`, `r < 1/2`. (If `r ≤ 0` the bound says that `h` is bounded; the bound for `r` implies the one for a bigger exponent, up to the constant, so assume `0 < r < 1/2`.) Cauchy: the `n`-th coefficient in powers of `1-z`, `h_n = πg_{n-1}/(n!(2𝒞₁)^n)`, is `≤ K inf_R e^{(R+1)^r}R^{-n} ≤ KB^nn^{-n/r}`. So `|g_n| ≤ KB^nn!·n^{-n/r}`, and since `1/r > 2`:
   `|g_n|n!·ε^{-n} → 0` for each `ε > 0`, i.e. `G` has exponential type 0. `φ(z) = Φ(z)Φ(-z)` and `Φ² = G` of type 0 ⟹ `|Φ| = |G|^{1/2}` has type 0 ⟹ `φ` has type 0; `φ ∈ PW¹` is bounded on `ℝ`, so constant (`IsExpTypeLE.apply_eq_apply_of_type_zero`), not integrable. Contradiction with `φ(0) = 1`.
+
+## Implementation notes
+
+* Step 2 is proved by Fourier inversion (`powExp`, `fourier_powExp`), not by residues.
+* Step 3: the line is `Im z = 1`. Both parts are instances of the termwise formula `hasSum_integral_exp_comp_div`, valid for every real `l`; each is integrable because `G` is bounded on a disc (`integrable_exp_comp_div`). The endpoints `ξ = ±1` are included, so no continuity argument is used.
+* Step 5, order at most `1/2`: the bounds are `‖Φ(z)‖ ≤ K e^{2|z|}`, `‖g_n‖ ≤ K² (4e)^n / n!` (Cauchy on `|z| = n/4`), and `‖h(z)‖ ≤ K' |w| e^{2√(4e|w|)}`, `w = (1-z)/(2𝒞₁)`, from `∑ x^n/(n!)² ≤ e^{2√x}` (in place of the `cosh`).
