@@ -15,7 +15,7 @@ Sections 5–6 from A. Bondarenko, J. Ortega-Cerdà, D. Radchenko, K. Seip, *The
 | Theorem 3.1 | MR4802989 | `theorem3_1` |
 | Theorem 3.2, `c₀ ∈ [1.139, 1.149]` | MR4802989 with 1.13; **1.139 new** (M12) | `theorem3_2` |
 | Power trick; Lemma 3.3 | MR4802989 (Lemma 3.3 in another form) | `power_trick`, `lemma3_3` |
-| Conjecture 3.4 | proved in the owner's project PaleyWienerExtremals (`theorem12`): `p·M_p` strictly increasing, `M_p = 1/𝒞_p` | `Conjecture3_4` (definition) |
+| Conjecture 3.4 | proved in the owner's project PaleyWienerExtremals (`theorem12`): `p·M_p` strictly increasing, `M_p = 1/𝒞_p` | `StrictAntiConjecture` (definition) |
 | (4.1), Theorem 4.1 | MR4802989 | `orthogonality`, `theorem4_1` |
 | p. 723, open questions: uniqueness for `0 < p < 1`; `t_{n+1} - t_n → 1` | proved in PaleyWienerExtremals (`theorem11`, `theorem14`) | not repeated |
 | Theorem 4.2, Lemma 4.3, its analogue for `p > 1`, (4.2), the system of p. 724 | MR5028029, MR4802989 | `theorem4_2`, `lemma4_3`, `lemma4_3_of_one_lt`, `isExtremal_iff_conv_eq`, `isExtremal_iff_system` |

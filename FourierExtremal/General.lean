@@ -309,6 +309,6 @@ theorem lemma3_3 (hp : 0 < p) (hq : 0 < q) (hf : f ∈ PW p) {s r : ℕ → ℝ}
 /-- The statement of **Conjecture 3.4**: the function `p ↦ 𝒞_p/p` is strictly decreasing. It is a
 theorem of J. Ortega-Cerdà, D. Radchenko and K. Seip (2026), with a formal proof in
 <https://github.com/joaquimortega/PaleyWienerExtremals> (`PWExtremals.theorem12`). -/
-def Conjecture3_4 : Prop := StrictAntiOn (fun p ↦ pointConst p / p) (Ioi 0)
+def StrictAntiConjecture : Prop := StrictAntiOn (fun p ↦ pointConst p / p) (Ioi 0)
 
 end FourierExtremal
