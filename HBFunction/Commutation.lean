@@ -61,6 +61,28 @@ theorem IsEigenfunction.functionalEq (ha : a ≠ 0) (hb : b ≠ 0) (hf : IsEigen
         κm * exp (I * b * z) * f (-(I * a / (2 * b * z))) := by
   sorry
 
+/-- **The functional equation determines the eigenfunction**, up to a factor. The entire solutions
+of the equation with the constants `κ₊`, `κ₋` of `f` are the multiples of `f`, and the only entire
+solution with the constants `-κ₊`, `-κ₋` is zero. -/
+theorem IsEigenfunction.eq_mul_of_functionalEq (ha : a ≠ 0) (hb : b ≠ 0)
+    (hf : IsEigenfunction a b ev f) {κp κm σ : ℂ} (hσ : σ = 1 ∨ σ = -1)
+    (hκ : ∀ z : ℂ, z ≠ 0 →
+      z * exp (a / (2 * z)) * f z = κp * exp (-(I * b * z)) * f (I * a / (2 * b * z)) +
+        κm * exp (I * b * z) * f (-(I * a / (2 * b * z))))
+    {F : ℂ → ℂ} (hF : Differentiable ℂ F) (h : ∀ z : ℂ, z ≠ 0 →
+      z * exp (a / (2 * z)) * F z = σ * (κp * exp (-(I * b * z)) * F (I * a / (2 * b * z)) +
+        κm * exp (I * b * z) * F (-(I * a / (2 * b * z))))) :
+    (∃ k : ℂ, ∀ z, F z = k * f z) ∧ (σ = -1 → ∀ z, F z = 0) := by
+  sorry
+
+/-- The third order differential equation of `f(z) f(-z)`, for an eigenfunction `f`. -/
+theorem IsEigenfunction.thirdOrder (hf : IsEigenfunction a b ev f) {z : ℂ} (hz : z ≠ 0) :
+    iteratedDeriv 3 (fun w ↦ f w * f (-w)) z +
+      6 / z * iteratedDeriv 2 (fun w ↦ f w * f (-w)) z +
+      (4 * b ^ 2 + (6 - 4 * ev) / z ^ 2 - a ^ 2 / z ^ 4) * deriv (fun w ↦ f w * f (-w)) z +
+      (8 * b ^ 2 / z - 4 * ev / z ^ 3) * (f z * f (-z)) = 0 := by
+  sorry
+
 /-- The constants of the functional equation are determined by the eigenfunction. -/
 theorem IsEigenfunction.kappa_unique (ha : a ≠ 0) (hb : b ≠ 0) (hf : IsEigenfunction a b ev f)
     {κp κm κp' κm' : ℂ} (h : ∀ z : ℂ, z ≠ 0 →
@@ -70,7 +92,7 @@ theorem IsEigenfunction.kappa_unique (ha : a ≠ 0) (hb : b ≠ 0) (hf : IsEigen
         κm' * exp (I * b * z) * f (-(I * a / (2 * b * z)))) : κp = κp' ∧ κm = κm' := by
   sorry
 
-/-- The operator `𝓛_{a,b}` is conjugate to `𝓛_{ka,b/k}`, `k ≠ 0`. -/
+/-- The operator `𝓛_{a,b}` is conjugate to `𝓛_{a/k,kb}`, `k ≠ 0`. -/
 theorem IsEigenfunction.comp_mul {k : ℂ} (hk : k ≠ 0) (hf : IsEigenfunction a b ev f) :
     IsEigenfunction (a / k) (b * k) ev (fun z ↦ f (k * z)) := by
   sorry

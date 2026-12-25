@@ -50,12 +50,26 @@ theorem kappa_condition_twistedProd (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ 
 /-- The condition in terms of the density: if `f(z) = ∫_{-1}^{1} g(ξ) e^{iξz} dξ` with `g` of class
 `C²`, then the condition is `g(1) = i g(-1)`. The Fourier transform of `f` is `2π g`. -/
 theorem kappa_condition_iff_density {a : ℂ} (ha : a ≠ 0) {ev : ℂ} {f : ℂ → ℂ} {g : ℝ → ℂ}
-    (hf : IsEigenfunction a 1 ev f) (hg : ContDiff ℝ 2 g)
+    (hf : IsEigenfunction a 1 ev f) (hg : ContDiffOn ℝ 2 g (Icc (-1) 1))
     (hfg : ∀ z, f z = ∫ ξ in (-1 : ℝ)..1, g ξ * exp (I * ξ * z)) {κp κm : ℂ}
     (hκ : ∀ z : ℂ, z ≠ 0 →
       z * exp (a / (2 * z)) * f z = κp * exp (-(I * z)) * f (I * a / (2 * z)) +
         κm * exp (I * z) * f (-(I * a / (2 * z)))) :
     κp * exp (I * Real.pi / 4) + κm * exp (-(I * Real.pi / 4)) = 0 ↔ g 1 = I * g (-1) := by
+  sorry
+
+/-- The condition in terms of the Legendre coefficients `x_n` of the Fourier transform of `f`:
+`∑ (-1)^⌊(n-1)/2⌋ x_n = 0`. The exponent is written here as `(n + 1)/2 + 1`, with the same
+parity. -/
+theorem kappa_condition_iff_series {a : ℂ} (ha : a ≠ 0) {ev : ℂ} {f : ℂ → ℂ} {x : ℕ → ℂ}
+    (hf : IsEigenfunction a 1 ev f) (hx : Memℓp x 2) (hT : ∀ m, triMul a x m = ev * x m)
+    (hfx : ∀ z, f z =
+      ∫ ξ in (-1 : ℝ)..1, (∑' m, I ^ m * x m * legendreP m ξ) * exp (I * ξ * z)) {κp κm : ℂ}
+    (hκ : ∀ z : ℂ, z ≠ 0 →
+      z * exp (a / (2 * z)) * f z = κp * exp (-(I * z)) * f (I * a / (2 * z)) +
+        κm * exp (I * z) * f (-(I * a / (2 * z)))) :
+    κp * exp (I * Real.pi / 4) + κm * exp (-(I * Real.pi / 4)) = 0 ↔
+      ∑' n : ℕ, (-1) ^ ((n + 1) / 2 + 1) * x n = 0 := by
   sorry
 
 end HBFunction

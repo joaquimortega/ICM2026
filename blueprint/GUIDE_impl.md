@@ -12,6 +12,7 @@ Mechanics
   Save your progress in your own `.lean` file as soon as a lemma is proved (the file must always compile), because a usage limit may interrupt you.
 * Lean only through `scripts/lbuild` from that folder: `scripts/lbuild HBFunction.Name` for a module, `scripts/lbuild --file scratch/<you>/X.lean` for one file. It has a memory cap and a lock common to all the agents, so a call may wait.
   Never `lake` directly, never `lake update/clean/cache`, never inside `.lake/packages`. If a Tau Ceti module is not compiled ("read-only file system"), do not get around it: report its name and use something else.
+* Several agents share the build lock: test in `scratch/<you>/X.lean` with `scripts/lbuild --file`, and build the whole module only when a group of lemmas is done.
 * Keep commands short: work in scratch files that import only what is needed and take less than a minute; prove several independent lemmas per round; do not poll in tight loops; run independent non-Lean commands in parallel.
 * Other modules (still `sorry` there) may be used through their statements. Do not edit them, nor `Defs.lean`, `PointEvaluation/`, `HormanderBernhardsson/`, `lakefile.toml`, `scripts/`.
 * Files use the module system (`module`, `public import`, `public section`). An unknown identifier is often a missing `public import`. In files with definitions of the main theorems keep the present first import.
@@ -20,5 +21,6 @@ Mechanics
 * Temporary files only in `scratch/<you>/`. Stop only processes that you started. Do not touch the folders of other projects.
 Final report (at most 25 lines): for each declaration proved / not proved and why; problems of the statements; last lines of the build of your module; output of `check_frozen.py`; general lemmas that could go to the common library.
 
+The file of your module must compile whenever you save it (others import it): test new proofs in your scratch folder first.
 Conditional sums: `HasSum f s (SummationFilter.conditional ℕ)` is convergence of the partial sums over `Finset.range N` (Mathlib `Topology/Algebra/InfiniteSum/ConditionalInt.lean`). Use the lemmas on pairs of `TwistedProduct` instead of proving them again.
 `HBFunction` must not import `FourierExtremal`.

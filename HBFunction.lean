@@ -13,6 +13,7 @@ public import HBFunction.DiffEq
 public import HBFunction.FourierTransform
 public import HBFunction.FunctionalEq
 public import HBFunction.Kappa
+public import HBFunction.Legendre
 public import HBFunction.LogDeriv
 public import HBFunction.Spectrum
 public import HBFunction.TwistedProduct

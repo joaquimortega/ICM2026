@@ -28,6 +28,8 @@ Sections 5–6 from A. Bondarenko, J. Ortega-Cerdà, D. Radchenko, K. Seip, *The
 | **Corollary 5.5**, Taylor coefficients | **new** (M04) | `corollary5_5`, `taylor_twistedProd`, `taylor_extremal`, `exists_polynomial_taylor`; the recursion is `IsEigenfunction.taylor_recursion` |
 | Section 5.2, the spectrum | **new** (M11) | `mem_spectrumOp_iff`, `spectrumOp_infinite_discrete`, `spectrumOp_asymptotic` |
 | Section 5.3, the condition on `κ_±` | **new** (M13), only one implication: the other is false | `kappa_condition`, `kappa_condition_iff_density` |
+| (5.3) and `f̂ = ∑ i^n ξ_n P_n` | **new** (M11, M13) | `IsEigenfunction.exists_legendre`, `kappa_condition_iff_series` |
+| Section 5.3, "(which is equivalent to the zeros being close to `n+1/2`)" | not stated (vague); the asymptotics is in the proof of `kappa_condition` | – |
 | Section 5.3, 100 digits of `𝒞₁`, `L_τ(1)`; exponential convergence of the truncations | not planned (numerical); see the end | – |
 | Section 6: signs and monotonicity of `φ̂_p` | conjectures in the survey | – |
 | **Section 6.1**: `φ̂₁(πξ) = h(ξ)`, `h` entire of order 1/2 | **new** (M10) | `fourier_extremal`, `order_fourierSeries` |
@@ -49,7 +51,8 @@ numbers of the survey are in `FourierExtremal/Sections56.lean`, one line each fr
 | `ZeroExpansion` | M08 | M07 |
 | `ConstantFormula` | M09 | M08 |
 | `FourierTransform` | M10 | M06 |
-| `Spectrum` | M11 | M05 |
+| `Legendre` | M11.3a | Mathlib |
+| `Spectrum` | M11 | M05, `Legendre` |
 | `SmallPSharp` | M12 | vendored `SmallP` |
 | `Kappa` | M13 | M06, M11 |
 | `General`, `Zeros`, `Sections56` | M12 | vendored, M02 |
@@ -66,7 +69,7 @@ numbers of the survey are in `FourierExtremal/Sections56.lean`, one line each fr
 
 ## Where the proof is not the one of the Acta paper (reasons in the notebook)
 1. (5.1): the bound of `𝓛Φ/(zΦ)` comes from the logarithmic derivative of `Φ`, not from a sampling series and the two-sided estimate of `Φ`.
-2. Converse of (5.2): four lines with a Wronskian-type combination and Liouville, instead of the fixed point argument with uniform Rouché.
+2. Converse of (5.2), for every eigenfunction: four lines with a Wronskian-type combination and Liouville, instead of the fixed point argument with uniform Rouché.
 3. `t = τ` ⟹ `ψΘ = -1/(4𝒞₁z)`: one test function in the reproducing formula, without the interpolation formula for all of `PW¹`; the converse uses residues.
 4. Theorem 5.4: the same curve `Re H = 1` as in the Acta paper, but the coefficients are moments of a positive density, so positivity and the radius are immediate; no contour deformation and no estimate of `Ξ'`.
 5. Spectrum: a perturbation argument in `ℓ²` valid for every `a`; the Acta paper treats `|a| < 1` and does not prove that there are no other eigenvalues.

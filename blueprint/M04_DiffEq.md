@@ -21,8 +21,7 @@
 
 **6. Uniqueness**: `SolvesDiffEq τ f` ⟺ `𝓛_{a,b}f = ev f`; `f = 0` or `IsEigenfunction`, then `IsEigenfunction.eq_mul` (M05).
 
-**7. Corollary 5.5.** `φ(z) = Φ(z)Φ(-z)`; write `f = Φ(z)`, `g = Φ(-z)`; with `a = 1/(2𝒞₁)`, `ev = -aL`, `b² = π²/4`: `z²f'' = -(2z-a)f' - (b²z²-ev)f`, and `z²g'' = -(2z+a)g' - (b²z²-ev)g` for `g(z) = Φ(-z)` (as functions of `z`). Differentiate once more for `f'''`, `g'''`. Substitute in
-`φ' = f'g+fg'`, `φ'' = f''g+2f'g'+fg''`, `φ''' = f'''g+3f''g'+3f'g''+fg'''`; the identity is linear in the products `fg, f'g, fg', f'g'` with rational coefficients in `z` (`field_simp; ring` / `linear_combination`). In terms of `F = φ`: `(z²F)''' + (4b²z²-4ev-a²/z²)F' + (8b²z-4ev/z)F = 0`.
+**7. `thirdOrder`** (Corollary 5.5): `IsEigenfunction.thirdOrder` (M05.8) for `f = Φ`, `φ(z) = Φ(z)Φ(-z)`, `a = 1/(2𝒞₁)`, `b = π/2`, `ev = -L/(2𝒞₁)`.
 
 **8. Taylor coefficients.** Let `α_n = Φ^{(n)}(0)/n!`. (5.1) gives `a(n+1)α_{n+1} = (n(n+1)-ev)α_n + b²α_{n-2}` (`α_{-1}=α_{-2}=0`; prove it by taking `n` derivatives at 0, or from `HasSum` of the power series and uniqueness). `1/a = 2𝒞₁`. `α_0=1`, `α_1 = -ev/a = L`,
 `α_2 = (2+aL)L/(2a) = L²/2+2L𝒞₁`, `α_3 = ((6+aL)α_2+b²)/(3a)` = the printed value (check: `(6+aL)α_2/(3a) = (4𝒞₁+L/3)(L²/2+2L𝒞₁) = L³/6+8/3L²𝒞₁+8L𝒞₁²`, `b²/(3a) = π²𝒞₁/6`). For `φ`: Cauchy product of `Φ(z)` and `Φ(-z)`: `β_2 = 2α_2-α_1²`, `β_4 = 2α_4-2α_1α_3+α_2²`; or the recursion of 7.

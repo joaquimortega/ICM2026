@@ -18,3 +18,9 @@
 **5. `kappa_unique`.** `g₊`, `g₋` are linearly independent because `⟨g₊,g₋⟩ ≠ 0`.
 
 **6. Scaling.** `f_k(z) = f(kz)`: `(𝓛_{a/k,bk}f_k)(z) = (𝓛_{a,b}f)(kz)`. `spectrumOp_eq`: `k = 1/b` for one inclusion, `k = b` for the other. (`a = 0` is allowed here.)
+
+**7. `eq_mul_of_functionalEq`** (uniqueness for the functional equation; the Acta paper asks this for general `a`, `b` and proves it for `Φ` by a fixed point argument). `g = e^{a/(2z)}f`, `h = e^{a/(2z)}F`, `ι = c₀/z`: `zg(z) = κ₊g(ι)+κ₋g(-ι)`, `-zg(-z) = κ₊g(-ι)+κ₋g(ι)`, the same for `h` with the factor `σ`. `Δ(z) = f(z)F(-z)-f(-z)F(z) = g(z)h(-z)-g(-z)h(z)`, entire. Then
+ `-z²Δ(z) = σ[(κ₊g(ι)+κ₋g(-ι))(κ₊h(-ι)+κ₋h(ι)) - (κ₊g(-ι)+κ₋g(ι))(κ₊h(ι)+κ₋h(-ι))] = σ(κ₊²-κ₋²)Δ(ι) = σc₀Δ(c₀/z)`. `Δ(0) = 0`, so `Δ(z) → 0` at infinity; Liouville: `Δ = 0`.
+ By 3, at a zero `ζ` of `f`: `ζ²f'(ζ)f(-ζ) = -af(0)² ≠ 0`: the zeros of `f` are simple and not zeros of `f(-z)`, so `F` vanishes at them, `F = fG`, `G` entire, `G(-z) = G(z)`. The equation of `h = gG`: `zg(z)G(z) = σG(ι)zg(z)`, so `G(z) = σG(c₀/z)` for `z ≠ 0` (off the zeros of `f`, then by continuity).
+ So `G` is bounded, constant `= k`, and `k = σk`.
+**8. `thirdOrder`.** With `f(z)`, `g(z) = f(-z)`: `z²f'' = -(2z-a)f'-(b²z²-ev)f`, `z²g'' = -(2z+a)g'-(b²z²-ev)g`; differentiate once more, substitute in the derivatives of `fg` (identity linear in `fg, f'g, fg', f'g'`). Equivalent form: `(z²F)‴+(4b²z²-4ev-a²/z²)F'+(8b²z-4ev/z)F = 0`.
