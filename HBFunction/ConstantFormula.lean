@@ -10,11 +10,14 @@ public import HBFunction.ZeroExpansion
 /-!
 # The formula `1/𝒞₁ = 2 + 4 ∑ (-1)^n (n + 1/2 - τ_n)`
 
-## Implementation notes
+The formula of p. 724 of the paper; the sum starts at `n = 1` there, and `τ` is indexed from `0`
+here (`one_div_C₁_eq`).
 
 The sums `∑ (-1)^n h_y(τ_n)` and `∑ (-1)^n h_y(n + 1/2)`, with `h_y(x) = y² x / (x² + y²)`, are
 computed at `z = iy` from the quadratic equation and from the cotangent. The limit `y → ∞` of
 their difference is taken on the pairs of consecutive terms, by dominated convergence.
+
+Module document: `blueprint/M09_ConstantFormula.md`.
 -/
 
 @[expose] public section
@@ -300,99 +303,100 @@ private theorem tendsto_value_nodes :
   field_simp
   ring
 
+/-- The differences `h_y(n + 1/2) - h_y(τ_n)` of consecutive indices are `O(1/n²)`, uniformly in
+`y`. -/
+private theorem abs_kern_pair_le (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) {K : ℝ}
+    (hK1 : ∀ n, node n - τ n ≤ K / node n)
+    (hK2 : ∀ n, (node n - τ n) - (node (n + 1) - τ (n + 1)) ≤ K / node n ^ 2) {y : ℝ}
+    (hy : 0 < y) (n : ℕ) :
+    |(kern y (node n) - kern y (τ n)) - (kern y (node (n + 1)) - kern y (τ (n + 1)))| ≤
+      7 * K * (1 / ((n : ℝ) + 1) ^ 2) := by
+  obtain ⟨hpos, hanti, -⟩ := node_sub_zero hφ hτ
+  set d : ℕ → ℝ := fun n ↦ node n - τ n with hd
+  have hdτ : ∀ n, τ n = node n - d n := fun n ↦ by simp [hd]
+  have hnode : node (n + 1) = node n + 1 := by
+    rw [node, node]
+    push_cast
+    ring
+  have hnode1 : (n : ℝ) + 1 ≤ node n := by
+    rw [node]
+    linarith
+  have hK0 : 0 ≤ K := by
+    have := (hpos 0).le.trans (hK1 0)
+    exact (div_nonneg_iff.1 this).elim (·.1) fun h ↦ absurd h.2 (node_pos 0).not_ge
+  have hn : (0 : ℝ) < n + 1 := by positivity
+  have hτn := add_one_lt_tau hφ hτ n
+  have hdn : d n < node n := by
+    rw [hdτ] at hτn
+    linarith
+  have h1 := abs_kern_second_diff_le hy (hpos n).le hdn
+  have h2 := abs_kern_sub_le hy (node n + 1 - d n) (node n + 1 - d (n + 1))
+  have h3 : |node n + 1 - d n - (node n + 1 - d (n + 1))| = d n - d (n + 1) := by
+    rw [sub_sub_sub_cancel_left, abs_sub_comm, abs_of_nonneg]
+    exact sub_nonneg.2 (hanti n.lt_succ_self).le
+  rw [h3] at h2
+  have h4 : (kern y (node n) - kern y (τ n)) - (kern y (node (n + 1)) - kern y (τ (n + 1))) =
+      ((kern y (node n) - kern y (node n - d n)) -
+        (kern y (node n + 1) - kern y (node n + 1 - d n))) -
+      (kern y (node n + 1 - d n) - kern y (node n + 1 - d (n + 1))) := by
+    simp only [hdτ, hnode]
+    ring
+  have h5 : 6 * d n / (node n - d n) ≤ 6 * K * (1 / ((n : ℝ) + 1) ^ 2) := by
+    rw [← hdτ]
+    have h6 : d n ≤ K / ((n : ℝ) + 1) :=
+      (hK1 n).trans (div_le_div_of_nonneg_left hK0 hn hnode1)
+    calc 6 * d n / τ n ≤ 6 * (K / ((n : ℝ) + 1)) / ((n : ℝ) + 1) :=
+          div_le_div₀ (by positivity) (by linarith) hn hτn.le
+      _ = _ := by field_simp
+  have h6 : d n - d (n + 1) ≤ K * (1 / ((n : ℝ) + 1) ^ 2) := by
+    rw [mul_one_div]
+    exact (hK2 n).trans (div_le_div_of_nonneg_left hK0 (pow_pos hn 2)
+      (pow_le_pow_left₀ hn.le hnode1 2))
+  rw [h4]
+  refine (abs_sub _ _).trans ?_
+  linarith
+
+/-- The sum of the pairs of the differences `h_y(n + 1/2) - h_y(τ_n)`. -/
+private theorem hasSum_kern_pairs (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) {y : ℝ} (hy : 0 < y)
+    (hs : Summable fun j ↦ (kern y (node (2 * j)) - kern y (τ (2 * j))) -
+      (kern y (node (2 * j + 1)) - kern y (τ (2 * j + 1)))) :
+    HasSum (fun j ↦ (kern y (node (2 * j)) - kern y (τ (2 * j))) -
+        (kern y (node (2 * j + 1)) - kern y (τ (2 * j + 1))))
+      (-(y ^ 2 / 2 * (Real.pi / Real.cosh (Real.pi * y) - 1 / (1 / 4 + y ^ 2))) -
+        1 / (4 * C₁) * (1 - ((zeroProd τ (I * y))⁻¹).re)) := by
+  refine hs.hasSum_iff_tendsto_nat.2 ?_
+  have h1 := (hasSum_kern_nodes hy).sub (hasSum_kern_zeros hφ hτ hy)
+  rw [hasSum_conditional_nat_iff] at h1
+  refine (h1.comp (tendsto_id.const_mul_atTop' two_pos)).congr fun M ↦ ?_
+  simp only [Function.comp_apply, id_eq]
+  induction M with
+  | zero => simp
+  | succ M ih =>
+    rw [show 2 * (M + 1) = 2 * M + 1 + 1 by ring, Finset.sum_range_succ,
+      Finset.sum_range_succ, ih,
+      Finset.sum_range_succ _ M, pow_succ, pow_mul, neg_one_sq, one_pow]
+    ring
+
 /-- `1/𝒞₁ = 2 + 4 ∑ (-1)^n (n + 1/2 - τ_n)`; the series converges in the order of `ℕ`. -/
 theorem one_div_C₁_eq (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) :
     Summable (fun n ↦ (-1) ^ (n + 1) * (node n - τ n)) (conditional ℕ) ∧
       1 / C₁ = 2 + 4 * ∑'[conditional ℕ] n, (-1) ^ (n + 1) * (node n - τ n) := by
   obtain ⟨hpos, hanti, K, hK1, hK2⟩ := node_sub_zero hφ hτ
-  set d : ℕ → ℝ := fun n ↦ node n - τ n with hd
-  have hdτ : ∀ n, τ n = node n - d n := fun n ↦ by simp [hd]
-  have hnode : ∀ n, node (n + 1) = node n + 1 := fun n ↦ by
-    rw [node, node]
-    push_cast
-    ring
-  have hnode1 : ∀ n : ℕ, (n : ℝ) + 1 ≤ node n := fun n ↦ by
-    rw [node]
-    linarith
-  have hnode0 : ∀ n, 0 < node n := fun n ↦
-    lt_of_lt_of_le (by positivity) (hnode1 n)
-  have hK0 : 0 ≤ K := by
-    have := (hpos 0).le.trans (hK1 0)
-    exact (div_nonneg_iff.1 this).elim (·.1) fun h ↦ absurd h.2 (hnode0 0).not_ge
-  -- `τ_n > n + 1`
-  have hτlow : ∀ n : ℕ, (n : ℝ) + 1 < τ n := by
-    intro n
-    have h0 : 0 < τ n := hτ.2.1.trans_le (hτ.1.monotone n.zero_le)
-    have hz : (phase τ (τ n)).re = node n := by rw [phase_zero hφ hτ n, ofReal_re]
-    have h1 : 1 / 2 < τ n := by
-      by_contra h
-      have := phase_re_lt_one hφ hτ (z := τ n) (by simpa using h0) (by simpa using not_lt.1 h)
-      have : (0 : ℝ) ≤ n := n.cast_nonneg
-      rw [node] at hz
-      linarith
-    have := phase_re_lt_add hφ hτ (z := τ n) (by simpa using h1.le)
-    rw [ofReal_re, hz, node] at this
-    linarith
-  -- the bound for the pairs, uniform in `y`
-  set b : ℝ → ℕ → ℝ := fun y n ↦ kern y (node n) - kern y (τ n) with hb
-  have hbound : ∀ y, 0 < y → ∀ n : ℕ, |b y n - b y (n + 1)| ≤ 7 * K * (1 / ((n : ℝ) + 1) ^ 2) := by
-    intro y hy n
-    have hn : (0 : ℝ) < n + 1 := by positivity
-    have hdn : d n < node n := by
-      have := hτlow n
-      rw [hdτ] at this
-      linarith
-    have h1 := abs_kern_second_diff_le hy (hpos n).le hdn
-    have h2 := abs_kern_sub_le hy (node n + 1 - d n) (node n + 1 - d (n + 1))
-    have h3 : |node n + 1 - d n - (node n + 1 - d (n + 1))| = d n - d (n + 1) := by
-      rw [sub_sub_sub_cancel_left, abs_sub_comm, abs_of_nonneg]
-      exact sub_nonneg.2 (hanti n.lt_succ_self).le
-    rw [h3] at h2
-    have h4 : b y n - b y (n + 1) =
-        ((kern y (node n) - kern y (node n - d n)) -
-          (kern y (node n + 1) - kern y (node n + 1 - d n))) -
-        (kern y (node n + 1 - d n) - kern y (node n + 1 - d (n + 1))) := by
-      simp only [hb, hdτ, hnode]
-      ring
-    have h5 : 6 * d n / (node n - d n) ≤ 6 * K * (1 / ((n : ℝ) + 1) ^ 2) := by
-      rw [← hdτ]
-      have h6 : d n ≤ K / ((n : ℝ) + 1) :=
-        (hK1 n).trans (div_le_div_of_nonneg_left hK0 hn (hnode1 n))
-      calc 6 * d n / τ n ≤ 6 * (K / ((n : ℝ) + 1)) / ((n : ℝ) + 1) :=
-            div_le_div₀ (by positivity) (by linarith) hn (hτlow n).le
-        _ = _ := by field_simp
-    have h6 : d n - d (n + 1) ≤ K * (1 / ((n : ℝ) + 1) ^ 2) := by
-      rw [mul_one_div]
-      exact (hK2 n).trans (div_le_div_of_nonneg_left hK0 (pow_pos hn 2)
-        (pow_le_pow_left₀ hn.le (hnode1 n) 2))
-    rw [h4]
-    refine (abs_sub _ _).trans ?_
-    linarith
+  set d : ℕ → ℝ := fun n ↦ node n - τ n
+  set b : ℝ → ℕ → ℝ := fun y n ↦ kern y (node n) - kern y (τ n)
+  have hbound : ∀ y, 0 < y → ∀ n : ℕ, |b y n - b y (n + 1)| ≤ 7 * K * (1 / ((n : ℝ) + 1) ^ 2) :=
+    fun y hy n ↦ abs_kern_pair_le hφ hτ hK1 hK2 hy n
   have hsq : Summable fun j : ℕ ↦ 7 * K * (1 / (((2 * j : ℕ) : ℝ) + 1) ^ 2) := by
     have h1 : Summable fun n : ℕ ↦ 1 / ((n : ℝ) + 1) ^ 2 := by
       have := (summable_nat_add_iff 1).2 (Real.summable_one_div_nat_pow.2 one_lt_two)
       simpa using this
     exact (h1.comp_injective (mul_right_injective₀ two_ne_zero)).mul_left _
-  have hpair : ∀ y, 0 < y → Summable fun j ↦ b y (2 * j) - b y (2 * j + 1) := fun y hy ↦
-    Summable.of_norm_bounded hsq fun j ↦ hbound y hy (2 * j)
-  -- the value of the sum of the pairs
   have hval : ∀ y, 0 < y → ∑' j, (b y (2 * j) - b y (2 * j + 1)) =
       -(y ^ 2 / 2 * (Real.pi / Real.cosh (Real.pi * y) - 1 / (1 / 4 + y ^ 2))) -
-        1 / (4 * C₁) * (1 - ((zeroProd τ (I * y))⁻¹).re) := by
-    intro y hy
-    have h1 := (hasSum_kern_nodes hy).sub (hasSum_kern_zeros hφ hτ hy)
-    rw [hasSum_conditional_nat_iff] at h1
-    refine tendsto_nhds_unique (hpair y hy).hasSum.tendsto_sum_nat ?_
-    refine (h1.comp (tendsto_id.const_mul_atTop' two_pos)).congr fun M ↦ ?_
-    simp only [Function.comp_apply, id_eq]
-    induction M with
-    | zero => simp
-    | succ M ih =>
-      rw [show 2 * (M + 1) = 2 * M + 1 + 1 by ring, Finset.sum_range_succ,
-        Finset.sum_range_succ, ih,
-        Finset.sum_range_succ _ M, pow_succ, pow_mul, neg_one_sq, one_pow]
-      simp only [hb]
-      ring
+        1 / (4 * C₁) * (1 - ((zeroProd τ (I * y))⁻¹).re) := fun y hy ↦
+    (hasSum_kern_pairs hφ hτ hy
+      (Summable.of_norm_bounded hsq fun j ↦ hbound y hy (2 * j))).tsum_eq
+  -- the limit `y → ∞`, term by term and for the value
   have hlim : Tendsto (fun y ↦ ∑' j, (b y (2 * j) - b y (2 * j + 1))) atTop
       (𝓝 (∑' j, (d (2 * j) - d (2 * j + 1)))) := by
     have h1 : ∀ n, Tendsto (fun y ↦ b y n) atTop (𝓝 (d n)) := fun n ↦
@@ -405,6 +409,13 @@ theorem one_div_C₁_eq (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) :
       (((tendsto_inv_zeroProd hφ hτ).const_sub 1).const_mul (1 / (4 * C₁)))
     rw [sub_zero, mul_one] at h1
     exact h1.congr' ((eventually_gt_atTop 0).mono fun y hy ↦ (hval y hy).symm)
+  -- the series of `d`
+  have hnode1 : ∀ n : ℕ, (n : ℝ) + 1 ≤ node n := fun n ↦ by
+    rw [node]
+    linarith
+  have hK0 : 0 ≤ K := by
+    have := (hpos 0).le.trans (hK1 0)
+    exact (div_nonneg_iff.1 this).elim (·.1) fun h ↦ absurd h.2 (node_pos 0).not_ge
   have hdpair : Summable fun j ↦ d (2 * j) - d (2 * j + 1) := by
     refine Summable.of_norm_bounded hsq fun j ↦ ?_
     have hn : (0 : ℝ) < ((2 * j : ℕ) : ℝ) + 1 := by positivity
@@ -415,21 +426,13 @@ theorem one_div_C₁_eq (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) :
         (pow_le_pow_left₀ hn.le (hnode1 _) 2))
     refine h1.trans (mul_le_mul_of_nonneg_right ?_ (by positivity))
     linarith
-  have hd0 : Tendsto d atTop (𝓝 0) := by
-    have h1 : Tendsto node atTop atTop :=
-      tendsto_atTop_mono (fun n ↦ (le_add_of_nonneg_right zero_le_one).trans (hnode1 n))
-        tendsto_natCast_atTop_atTop
-    exact squeeze_zero (fun n ↦ (hpos n).le) hK1 (h1.const_div_atTop K)
+  have hd0 : Tendsto d atTop (𝓝 0) :=
+    squeeze_zero (fun n ↦ (hpos n).le) hK1 (tendsto_node_atTop.const_div_atTop K)
   have hfin : HasSum (fun n ↦ (-1) ^ (n + 1) * d n) (-(1 / 2 - 1 / (4 * C₁)))
       (conditional ℕ) := by
-    refine hasSum_conditional_of_pairs ?_ ?_
-    · rw [← hsum]
-      refine hdpair.hasSum.neg.congr_fun fun j ↦ ?_
-      simp only [pow_succ, pow_mul]
-      ring
-    · refine squeeze_zero_norm (fun n ↦ ?_) hd0
-      rw [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul,
-        Real.norm_of_nonneg (hpos n).le]
+    rw [← hsum]
+    refine (hasSum_alternating_of_pairs hdpair.hasSum hd0).neg.congr_fun fun n ↦ ?_
+    rw [pow_succ, mul_neg_one, neg_mul]
   refine ⟨hfin.summable, ?_⟩
   change 1 / C₁ = 2 + 4 * ∑'[conditional ℕ] n, (-1) ^ (n + 1) * d n
   rw [hfin.tsum_eq]

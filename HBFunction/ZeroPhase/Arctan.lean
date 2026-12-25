@@ -6,14 +6,19 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import HBFunction.TwistedProduct
+public import PointEvaluation.Zeros
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arctan
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # Estimates for the phase function
 
-The complex arctangent off its cuts, the series of its values at `c / τ_n` summed in pairs, and
-the kernel `-s / (1 + s² z²)`.
+General facts used for the function `H` of `HBFunction.ZeroPhase` (Theorem 5.4 of the paper): the
+complex arctangent off its cuts, the series of its values at `c / τ_n` summed in pairs, alternating
+series, the kernel `-s / (1 + s² z²)`, and the positivity of `Φ` on `(-τ_1, τ_1)`.
+
+Module document: `blueprint/M07_ZeroPhase.md`.
 -/
 
 public section
@@ -24,7 +29,7 @@ open PointEval
 namespace HBFunction
 
 /-- Off the two cuts of `arctan` the Cayley transform `(1 + i w) / (1 - i w)` avoids `(-∞, 0]`. -/
-theorem offCut {w : ℂ} (hw : w.re ≠ 0 ∨ |w.im| < 1) :
+theorem cayley_mem_slitPlane {w : ℂ} (hw : w.re ≠ 0 ∨ |w.im| < 1) :
     (1 + w * I) / (1 - w * I) ∈ slitPlane ∧ 1 + w * I ≠ 0 ∧ 1 - w * I ≠ 0 := by
   have h1 : 1 + w * I ≠ 0 := by
     intro h
@@ -78,7 +83,7 @@ theorem arctan_neg_of_offCut {w : ℂ} (hw : w.re ≠ 0 ∨ |w.im| < 1) :
     rw [inv_div]
     ring
   unfold arctan
-  rw [e, log_inv _ (slitPlane_arg_ne_pi (offCut hw).1)]
+  rw [e, log_inv _ (slitPlane_arg_ne_pi (cayley_mem_slitPlane hw).1)]
   ring
 
 /-- `arctan` commutes with conjugation off its cuts. -/
@@ -88,7 +93,7 @@ theorem arctan_conj_of_offCut {w : ℂ} (hw : w.re ≠ 0 ∨ |w.im| < 1) :
       (starRingEnd ℂ ((1 + w * I) / (1 - w * I)))⁻¹ := by
     simp only [map_div₀, map_add, map_sub, map_mul, map_one, conj_I, inv_div]
     ring
-  have ha := slitPlane_arg_ne_pi (offCut hw).1
+  have ha := slitPlane_arg_ne_pi (cayley_mem_slitPlane hw).1
   unfold arctan
   rw [e, log_inv _ (by rw [arg_conj, ite_eq_right ha]; intro h; exact ha (by
       linarith [neg_pi_lt_arg ((1 + w * I) / (1 - w * I)), Real.pi_pos])), log_conj _ ha]
@@ -98,7 +103,7 @@ theorem arctan_conj_of_offCut {w : ℂ} (hw : w.re ≠ 0 ∨ |w.im| < 1) :
 /-- `e^{2 i arctan w}` is the Cayley transform of `w`. -/
 theorem exp_two_I_arctan {w : ℂ} (hw : w.re ≠ 0 ∨ |w.im| < 1) :
     exp (2 * I * arctan w) = (1 + w * I) / (1 - w * I) := by
-  have h := offCut hw
+  have h := cayley_mem_slitPlane hw
   have e : 2 * I * arctan w = log ((1 + w * I) / (1 - w * I)) := by
     unfold arctan
     linear_combination (-log ((1 + w * I) / (1 - w * I))) * I_mul_I
@@ -107,7 +112,7 @@ theorem exp_two_I_arctan {w : ℂ} (hw : w.re ≠ 0 ∨ |w.im| < 1) :
 /-- The derivative of `arctan` off its cuts. -/
 theorem hasDerivAt_arctan_of_offCut {w : ℂ} (hw : w.re ≠ 0 ∨ |w.im| < 1) :
     HasDerivAt arctan (1 / (1 + w ^ 2)) w := by
-  obtain ⟨hs, -, h2⟩ := offCut hw
+  obtain ⟨hs, -, h2⟩ := cayley_mem_slitPlane hw
   have hn : HasDerivAt (fun x : ℂ ↦ 1 + x * I) I w := by
     simpa using ((hasDerivAt_id w).mul_const I).const_add 1
   have hd : HasDerivAt (fun x : ℂ ↦ 1 - x * I) (-I) w := by
@@ -201,14 +206,13 @@ theorem re_arctan_one_div {Z : ℂ} (hZ : 0 < Z.re) :
       div_ofReal_re, neg_re, I_mul_re, neg_neg, log_im, arg_ofReal_mul hpos]
   rw [h, harg]
 
-/-- The norm of `c / a` for `a > 0`. -/
-theorem norm_term {c : ℂ} {a : ℝ} (ha : 0 < a) : ‖c / a‖ = ‖c‖ / a := by
+private theorem norm_div_ofReal {c : ℂ} {a : ℝ} (ha : 0 < a) : ‖c / a‖ = ‖c‖ / a := by
   rw [norm_div, norm_real, Real.norm_of_nonneg ha.le]
 
 /-- The reciprocals of the zeros, subtracted in pairs, are summable. -/
 theorem summable_inv_pairs {φ : ℂ → ℂ} {τ : ℕ → ℝ} (hτ : IsZeroSeq φ τ) :
     Summable fun j ↦ 1 / τ (2 * j) - 1 / τ (2 * j + 1) := by
-  have hp : ∀ n, 0 < τ n := fun n ↦ hτ.2.1.trans_le (hτ.1.monotone n.zero_le)
+  have hp := hτ.pos
   have h1 : ∀ m n, m ≤ n → 1 / τ n ≤ 1 / τ m := fun m n h ↦
     one_div_le_one_div_of_le (hp m) (hτ.1.monotone h)
   refine summable_of_sum_range_le (c := 1 / τ 0)
@@ -228,10 +232,10 @@ theorem norm_pair_le {φ : ℂ → ℂ} {τ : ℕ → ℝ} (hτ : IsZeroSeq φ �
     (hc : ‖c‖ / τ (2 * j) ≤ 1 / 2) :
     ‖arctan (c / τ (2 * j)) - arctan (c / τ (2 * j + 1))‖ ≤
       2 * ‖c‖ * (1 / τ (2 * j) - 1 / τ (2 * j + 1)) := by
-  have hp : ∀ n, 0 < τ n := fun n ↦ hτ.2.1.trans_le (hτ.1.monotone n.zero_le)
+  have hp := hτ.pos
   have hm : τ (2 * j) ≤ τ (2 * j + 1) := hτ.1.monotone (Nat.le_succ _)
-  refine (norm_arctan_sub_le (by rwa [norm_term (hp _)]) ?_).trans_eq ?_
-  · rw [norm_term (hp _)]
+  refine (norm_arctan_sub_le (by rwa [norm_div_ofReal (hτ.pos _)]) ?_).trans_eq ?_
+  · rw [norm_div_ofReal (hτ.pos _)]
     exact le_trans (by gcongr; exact hp _) hc
   · have e : c / τ (2 * j) - c / τ (2 * j + 1) =
         c * ((1 / τ (2 * j) - 1 / τ (2 * j + 1) : ℝ) : ℂ) := by
@@ -241,7 +245,7 @@ theorem norm_pair_le {φ : ℂ → ℂ} {τ : ℕ → ℝ} (hτ : IsZeroSeq φ �
       Real.norm_of_nonneg (sub_nonneg.2 (one_div_le_one_div_of_le (hp _) hm)), mul_assoc]
 
 /-- The terms `arctan (c / τ_n)` tend to zero. -/
-theorem tendsto_term {φ : ℂ → ℂ} {τ : ℕ → ℝ} (hτ : IsZeroSeq φ τ) (c : ℂ) :
+theorem tendsto_arctan_div {φ : ℂ → ℂ} {τ : ℕ → ℝ} (hτ : IsZeroSeq φ τ) (c : ℂ) :
     Tendsto (fun n ↦ arctan (c / τ n)) atTop (𝓝 0) := by
   have h : Tendsto (fun n ↦ c / τ n) atTop (𝓝 0) := by
     have := ((tendsto_inv_atTop_zero.comp hτ.2.2.1).ofReal).const_mul c
@@ -251,7 +255,7 @@ theorem tendsto_term {φ : ℂ → ℂ} {τ : ℕ → ℝ} (hτ : IsZeroSeq φ �
   simpa [Function.comp_def, arctan] using h2
 
 /-- The pairs of terms of `phaseSum` are summable, for every `c`. -/
-theorem summable_pairs {φ : ℂ → ℂ} {τ : ℕ → ℝ} (hτ : IsZeroSeq φ τ) (c : ℂ) :
+theorem summable_arctan_pairs {φ : ℂ → ℂ} {τ : ℕ → ℝ} (hτ : IsZeroSeq φ τ) (c : ℂ) :
     Summable fun j ↦ arctan (c / τ (2 * j)) - arctan (c / τ (2 * j + 1)) := by
   have h2 : Tendsto (fun j : ℕ ↦ 2 * j) atTop atTop :=
     tendsto_atTop_mono (fun j ↦ show j ≤ 2 * j by lia) tendsto_id
@@ -261,38 +265,26 @@ theorem summable_pairs {φ : ℂ → ℂ} {τ : ℕ → ℝ} (hτ : IsZeroSeq φ
   filter_upwards [h.eventually_le_const (show (0 : ℝ) < 1 / 2 by norm_num)] with j hj
   exact norm_pair_le hτ hj
 
+/-- An alternating series whose terms tend to zero converges in the order of `ℕ` to the sum of
+the pairs of consecutive terms. -/
+theorem hasSum_alternating_of_pairs {R : Type*} [NormedRing R] {g : ℕ → R} {s : R}
+    (hs : HasSum (fun j ↦ g (2 * j) - g (2 * j + 1)) s) (hg : Tendsto g atTop (𝓝 0)) :
+    HasSum (fun n ↦ (-1) ^ n * g n) s (conditional ℕ) := by
+  refine hasSum_conditional_of_pairs ?_ ?_
+  · refine hs.congr_fun fun j ↦ ?_
+    simp [pow_succ, pow_mul, sub_eq_add_neg]
+  · refine squeeze_zero_norm (fun n ↦ le_of_eq ?_) (tendsto_zero_iff_norm_tendsto_zero.1 hg)
+    rcases neg_one_pow_eq_or R n with h | h <;> simp [h]
+
 /-- An alternating series with decreasing terms lies strictly between `0` and its first term. -/
 theorem alternating_mem_Ioo {a : ℕ → ℝ} (ha : StrictAnti a) {S : ℝ}
     (hS : HasSum (fun n ↦ (-1) ^ n * a n) S (conditional ℕ)) : S ∈ Ioo 0 (a 0) := by
-  set T : ℕ → ℝ := fun N ↦ ∑ n ∈ Finset.range N, (-1) ^ n * a n with hT
-  have hT' : Tendsto T atTop (𝓝 S) := hasSum_conditional_nat_iff.1 hS
-  have hstep : ∀ M, T (2 * M + 2) = T (2 * M) + (a (2 * M) - a (2 * M + 1)) := by
-    intro M
-    simp only [hT, Finset.sum_range_succ, pow_succ, pow_mul]
-    ring
-  have hstep' : ∀ M, T (2 * M + 3) = T (2 * M + 1) - (a (2 * M + 1) - a (2 * M + 2)) := by
-    intro M
-    simp only [hT, Finset.sum_range_succ, pow_succ, pow_mul]
-    ring
-  have h2 : Tendsto (fun M : ℕ ↦ 2 * M) atTop atTop :=
-    tendsto_atTop_mono (fun M ↦ show M ≤ 2 * M by lia) tendsto_id
-  have h3 : Tendsto (fun M : ℕ ↦ 2 * M + 1) atTop atTop :=
-    (tendsto_add_atTop_nat 1).comp h2
-  have hmono : Monotone fun M ↦ T (2 * M) := monotone_nat_of_le_succ fun M ↦ by
-    rw [Nat.mul_succ, hstep]
-    linarith [ha (show 2 * M < 2 * M + 1 by lia)]
-  have hanti : Antitone fun M ↦ T (2 * M + 1) := antitone_nat_of_succ_le fun M ↦ by
-    rw [show 2 * (M + 1) + 1 = 2 * M + 3 by lia, hstep']
-    linarith [ha (show 2 * M + 1 < 2 * M + 2 by lia)]
-  have hl := hmono.ge_of_tendsto (hT'.comp h2) 1
-  have hu := hanti.le_of_tendsto (hT'.comp h3) 1
-  have e2 : T (2 * 1) = a 0 - a 1 := by
-    simp [hT, Finset.sum_range_succ, sub_eq_add_neg]
-  have e3 : T (2 * 1 + 1) = a 0 - a 1 + a 2 := by
-    simp [hT, Finset.sum_range_succ, sub_eq_add_neg]
-  refine ⟨?_, ?_⟩
-  · linarith [ha (show 0 < 1 by lia)]
-  · linarith [ha (show 1 < 2 by lia)]
+  have hT := hasSum_conditional_nat_iff.1 hS
+  have h1 := ha.antitone.alternating_series_le_tendsto hT 1
+  have h2 := ha.antitone.tendsto_le_alternating_series hT 1
+  simp only [Nat.mul_one, Nat.reduceAdd, Finset.sum_range_succ, Finset.range_zero,
+    Finset.sum_empty, pow_zero, pow_one, neg_one_sq, one_mul, neg_one_mul, zero_add] at h1 h2
+  exact ⟨by linarith [ha zero_lt_one], by linarith [ha one_lt_two]⟩
 
 /-- `arctan` is concave on `[0, ∞)`. -/
 theorem concaveOn_arctan : ConcaveOn ℝ (Ici 0) Real.arctan := by
@@ -386,7 +378,7 @@ theorem hasDerivAt_arctan_term {s : ℝ} (hs : 0 < s) {z : ℂ} (hz : 0 < z.re) 
 /-- `Φ` is positive on `(-τ_1, τ_1)`. -/
 theorem exists_twistedProd_pos {φ : ℂ → ℂ} {τ : ℕ → ℝ} (hτ : IsZeroSeq φ τ)
     (ht : IsAdmissible τ) {x : ℝ} (hx : |x| < τ 0) : ∃ p : ℝ, 0 < p ∧ twistedProd τ x = p := by
-  have hp : ∀ n, 0 < τ n := fun n ↦ hτ.2.1.trans_le (hτ.1.monotone n.zero_le)
+  have hp := hτ.pos
   have hreal : twistedProd τ x = (twistedProd τ x).re := by
     have h := ht.conj_twistedProd x
     rw [conj_ofReal] at h
@@ -457,15 +449,12 @@ theorem norm_partialSum_sub_le {φ : ℂ → ℂ} {τ : ℕ → ℝ} (hτ : IsZe
       simp only [hF]
       rw [Real.arctan_inv_of_pos h2]
       ring
-    have h4 : ∀ y : ℝ, 0 ≤ y → Real.arctan y ≤ y := fun y hy ↦ by
-      have h := Real.le_tan (Real.arctan_nonneg.2 hy) (Real.arctan_lt_pi_div_two y)
-      rwa [Real.tan_arctan] at h
     have h5 : (s 0 / 2)⁻¹ ≤ 0.47 := by
       have h6 : (4.3 : ℝ) ≤ s 0 := hK
       rw [inv_le_comm₀ h2 (by norm_num)]
       norm_num at h6 ⊢
       linarith
-    have h7 := (h4 _ (inv_nonneg.2 h2.le)).trans h5
+    have h7 := (Real.arctan_le_self (inv_nonneg.2 h2.le)).trans h5
     rw [inv_div] at h3 h7
     norm_num at h7
     linarith
@@ -490,7 +479,7 @@ theorem strictAnti_re_term {φ : ℂ → ℂ} {τ : ℕ → ℝ} (hτ : IsZeroSe
     (hk : 0 < k) {z : ℂ}
     (hz : 0 < z.re) : StrictAnti fun n ↦ (arctan (1 / (k * z * τ n))).re := by
   intro m n hmn
-  have hp : ∀ n, 0 < τ n := fun n ↦ hτ.2.1.trans_le (hτ.1.monotone n.zero_le)
+  have hp := hτ.pos
   have hz' : 0 < normSq z := normSq_pos.2 fun h ↦ by simp [h] at hz
   simp only [re_term hk (hp _) hz]
   have e : ∀ a : ℝ, 0 < a →

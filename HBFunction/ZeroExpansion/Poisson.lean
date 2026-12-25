@@ -5,7 +5,6 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import HormanderBernhardsson.Defs
 public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.Analysis.Complex.Basic
@@ -13,13 +12,17 @@ public import Mathlib.Analysis.Complex.Basic
 /-!
 # The Poisson integral of a density on `[-1/2, 1/2]`
 
-Estimates of `∫ m(x)/(s - x) dx` used for the power series of the zeros of `φ₁`.
+For a continuous `m ≥ 0` supported in `[-1/2, 1/2]`: the Poisson integral `P` of `m` is continuous
+in the whole plane and equals `m` on the real line, `-P` is the imaginary part of the Cauchy
+integral `(1/π) ∫ m(x)/(s - x) dx` in the upper half plane, and this integral is holomorphic off the
+segment and `O(1/|s|)`. Used for the power series of the zeros of `φ₁` (Theorem 5.4 of the paper).
+
+Module document: `blueprint/M08_ZeroExpansion.md`.
 -/
 
 @[expose] public section
 
-open Complex Filter MeasureTheory Set SummationFilter Topology
-open PointEval HB
+open Complex Filter MeasureTheory Set Topology
 
 namespace HBFunction
 

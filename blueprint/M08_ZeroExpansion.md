@@ -35,3 +35,18 @@
  (ii) For `w` large `(2/π)β(w) = B(1/w)`, `B(ω) = ∑_jb_jω^{2j+1}`, `b_j = (2/π)(-1)^jS_{2j+1}/((2j+1)k^{2j+1})`, `S_m = ∑_n(-1)^nτ_n^{-m}` (0-based, conditional for `m = 1`; exchange the sums on pairs). `(2/π)k^{-(2j+1)} = 2/((2𝒞₁)^{2j+1}(π²)^{j+1}) ∈ K`.
  `S_m ∈ K` for `m` odd: `T_m = ∑_nz_n^{-m}` (`z_n = (-1)^nτ_n`; `T_m = S_m` for `m` odd) satisfy `Φ' = -Φ∑_{m≥1}T_mz^{m-1}` (M02.4), and the Taylor coefficients of `Φ` are in `ℚ[𝒞₁,L,π²]` (the recursion M04.8 has only `π²`), so `T_m ∈ K` by induction.
  (iii) `H(E(s)) = s` with `x = 1/s`, `ω(x) = 1/E(s) = x/(1-xρ(x))`: `ρ(x) = B(ω(x))` near 0, an identity of analytic functions, so of their power series: `R = B∘(X·U)`, `U = (1-XR)^{-1}`. The coefficient of `X^m` on the right is a polynomial over `ℚ` in `b_j` (`2j+1 ≤ m`) and the coefficients of `R` of order `≤ m-2`. Strong induction on `m`.
+
+## Implementation notes
+
+Differences of the final proof with this document.
+* 3b: `P` is defined in the whole plane as `(1/π)∫m(Re s + t Im s)/(1+t²)dt` (`poisson`), so no extension and no
+  uniform continuity are needed: at `0` one uses that the level sets `{P ≥ ε, Im s ≥ 0}` are compact and that
+  `e^{2πis}+1` does not vanish on them.
+* 4: the maximum principle is proved with the maximum of `Im q` on the compact set `{Im q ≥ ε}` and a clopen
+  argument (`im_eq_zero_of_tendsto_frontier`).
+* 7: `node_sub_zero` comes from the integral formula `u_n-τ_n = (1/π)∫m(x)/(u_n-x)dx`, not from the power series;
+  `K = (9/4)(1/π)∫m`. The bound `τ_n > n+1` is `add_one_lt_tau`.
+* 8: the identity theorem is applied to `ρ(x_n) = B(x_n/(1-x_nρ(x_n)))` at `x_n = 1/u_n`; `E`, the moments and
+  the composition of formal power series are not used. The coefficient of order `m` is obtained after truncating
+  `ρ` at the order `m` and multiplying by `(1-xρ(x))^m`; it is enough that `a` satisfies the expansion at the `u_n`.
+* Name changed: `one_lt_zero` is `one_lt_tau_zero`.

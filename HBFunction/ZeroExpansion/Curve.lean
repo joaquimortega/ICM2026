@@ -12,7 +12,10 @@ public import HBFunction.ZeroExpansion.Poisson
 # The curve `Re H = 1` and the domain above it
 
 The points `i/(kν(y))`, `k = 2π𝒞₁`, of the curve `Re H(ν(y)) = 1`: the values of `H` on them, the
-boundary density that they define, and the domain `{w : Im w > 0, Re H(i/(kw)) < 1}`.
+boundary density that they define, and the domain `{w : Im w > 0, Re H(i/(kw)) < 1}`. This is the
+curve used for Theorem 5.4 of the paper.
+
+Module document: `blueprint/M08_ZeroExpansion.md`.
 -/
 
 @[expose] public section
@@ -25,18 +28,8 @@ namespace HBFunction
 variable {φ : ℂ → ℂ} {τ : ℕ → ℝ} {ν : ℝ → ℂ}
 
 /-- `τ_1 > 1`. -/
-theorem one_lt_zero (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) : 1 < τ 0 := by
-  have h0 : 0 < τ 0 := hτ.2.1
-  have hz : (phase τ (τ 0)).re = 3 / 2 := by
-    rw [phase_zero hφ hτ 0, ofReal_re, node]
-    norm_num
-  have h1 : 1 / 2 < τ 0 := by
-    by_contra h
-    have := phase_re_lt_one hφ hτ (z := τ 0) (by simpa using h0) (by simpa using not_lt.1 h)
-    linarith
-  have := phase_re_lt_add hφ hτ (z := τ 0) (by simpa using h1.le)
-  rw [ofReal_re] at this
-  linarith
+theorem one_lt_tau_zero (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) : 1 < τ 0 :=
+  lt_of_lt_of_le (by norm_num) (le_tau_zero hφ hτ)
 
 /-- Points off the imaginary axis are in the domain of `H`. -/
 theorem mem_phaseDomain_of_re_ne {z : ℂ} (hz : z.re ≠ 0) : z ∈ phaseDomain τ :=
@@ -80,7 +73,7 @@ theorem I_div_mem_phaseDomain (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) {z
       field_simp
     rw [h2, abs_of_pos (by positivity)]
     exact one_div_lt_one_div_of_lt (by positivity)
-      (mul_lt_mul_of_pos_left (h1.trans (one_lt_zero hφ hτ)) hk)
+      (mul_lt_mul_of_pos_left (h1.trans (one_lt_tau_zero hφ hτ)) hk)
   · refine Or.inl ?_
     rw [re_I_div]
     exact div_ne_zero hz (mul_ne_zero hk.ne' (normSq_pos.2 fun h ↦ hz (by simp [h])).ne')
@@ -101,7 +94,7 @@ noncomputable def ycurve (x : ℝ) : ℝ :=
   -Real.log (Real.tan (Real.pi * (1 - 2 * x) / 4)) / Real.pi
 
 /-- The angle used in `ycurve` is in `(0, π/2)`. -/
-theorem angle_mem {x : ℝ} (hx : x ∈ Ioo (-(1 / 2) : ℝ) (1 / 2)) :
+theorem angle_mem_Ioo {x : ℝ} (hx : x ∈ Ioo (-(1 / 2) : ℝ) (1 / 2)) :
     Real.pi * (1 - 2 * x) / 4 ∈ Ioo 0 (Real.pi / 2) := by
   have := Real.pi_pos
   constructor
@@ -112,7 +105,7 @@ theorem angle_mem {x : ℝ} (hx : x ∈ Ioo (-(1 / 2) : ℝ) (1 / 2)) :
 /-- `ycurve` is a right inverse of `xcurve`. -/
 theorem xcurve_ycurve {x : ℝ} (hx : x ∈ Ioo (-(1 / 2) : ℝ) (1 / 2)) :
     xcurve (ycurve x) = x := by
-  have h := angle_mem hx
+  have h := angle_mem_Ioo hx
   have ht := Real.tan_pos_of_pos_of_lt_pi_div_two h.1 h.2
   have hpi := Real.pi_ne_zero
   have h1 : -(Real.pi * ycurve x) = Real.log (Real.tan (Real.pi * (1 - 2 * x) / 4)) := by
@@ -172,7 +165,7 @@ theorem ycurve_neg {x : ℝ} (hx : x ∈ Ioo (-(1 / 2) : ℝ) (1 / 2)) :
 /-- `ycurve` is continuous on `(-1/2, 1/2)`. -/
 theorem continuousAt_ycurve {x : ℝ} (hx : x ∈ Ioo (-(1 / 2) : ℝ) (1 / 2)) :
     ContinuousAt ycurve x := by
-  have h := angle_mem hx
+  have h := angle_mem_Ioo hx
   have ht := Real.tan_pos_of_pos_of_lt_pi_div_two h.1 h.2
   have hc : Real.cos (Real.pi * (1 - 2 * x) / 4) ≠ 0 :=
     (Real.cos_pos_of_mem_Ioo ⟨by linarith [h.1, Real.pi_pos], h.2⟩).ne'
@@ -189,7 +182,7 @@ theorem tendsto_ycurve : Tendsto ycurve (𝓝[<] (1 / 2)) atTop := by
   have h1 : Tendsto (fun x : ℝ ↦ Real.tan (Real.pi * (1 - 2 * x) / 4)) (𝓝[<] (1 / 2))
       (𝓝[>] 0) := by
     refine tendsto_nhdsWithin_iff.2 ⟨?_, hmem.mono fun x hx ↦
-      Real.tan_pos_of_pos_of_lt_pi_div_two (angle_mem hx).1 (angle_mem hx).2⟩
+      Real.tan_pos_of_pos_of_lt_pi_div_two (angle_mem_Ioo hx).1 (angle_mem_Ioo hx).2⟩
     have h2 : ContinuousAt (fun x : ℝ ↦ Real.tan (Real.pi * (1 - 2 * x) / 4)) (1 / 2) := by
       refine (Real.continuousAt_tan.2 ?_).comp (f := fun x : ℝ ↦ Real.pi * (1 - 2 * x) / 4)
         (by fun_prop)
@@ -254,7 +247,48 @@ theorem norm_exp_I_pi (s : ℂ) : ‖exp (I * Real.pi * s)‖ = Real.exp (-(Real
   congr 1
   simp [mul_re, mul_im]
 
-/-- The values of `H` on the curve `i/(kν)`, for `Re w > 0`. -/
+/-- The solution `u` of the Cayley equation with `V = -e^{-πy}` is `u = e^{iπ xcurve y}`. -/
+private theorem eq_exp_xcurve {u : ℂ} {y : ℝ}
+    (h : -(Real.exp (-(Real.pi * y)) : ℂ) * (1 - I * u) = I * (1 + I * u)) :
+    u = exp (I * Real.pi * xcurve y) := by
+  set r := Real.exp (-(Real.pi * y)) with hr
+  have h0 : (1 : ℂ) + I * r ≠ 0 := fun h ↦ by
+    have := congrArg re h
+    simp at this
+  have hu : u = (r + I) / (1 + I * r) := by
+    rw [eq_div_iff h0]
+    linear_combination h + u * I_sq
+  set θ := Real.arctan r
+  have h1 : I * Real.pi * (xcurve y : ℂ) = Real.pi / 2 * I - θ * I - θ * I := by
+    have h2 : Real.pi * xcurve y = Real.pi / 2 - θ - θ := by
+      rw [xcurve, ← hr]
+      have := Real.pi_ne_zero
+      field_simp
+      ring
+    have h3 := congrArg (fun t : ℝ ↦ (t : ℂ) * I) h2
+    push_cast at h3
+    linear_combination h3
+  have hc : 0 < Real.cos θ := Real.cos_arctan_pos r
+  have hs : Real.sin θ = r * Real.cos θ := by
+    have h := Real.tan_arctan r
+    rw [Real.tan_eq_sin_div_cos, div_eq_iff hc.ne'] at h
+    exact h
+  have h4 : exp (-(θ * I)) = Real.cos θ * (1 - I * r) := by
+    rw [← neg_mul, Complex.exp_mul_I, Complex.cos_neg, Complex.sin_neg, ← ofReal_cos,
+      ← ofReal_sin, hs]
+    push_cast
+    ring
+  have h7 : exp (Real.pi / 2 * I) = I := by rw [exp_mul_I]; simp
+  have h8 : (Real.cos θ : ℂ) ^ 2 * (1 + (r : ℂ) ^ 2) = 1 := by
+    have h : Real.cos θ ^ 2 * (1 + r ^ 2) = 1 := by
+      rw [Real.cos_sq_arctan, one_div_mul_cancel (by positivity)]
+    exact_mod_cast h
+  rw [h1, sub_eq_add_neg, sub_eq_add_neg, Complex.exp_add, Complex.exp_add, h7, hu,
+    div_eq_iff h0, h4]
+  linear_combination (-(I * (1 - I * r))) * h8 +
+    ((r : ℂ) + I * (Real.cos θ : ℂ) ^ 2 * (1 - I * r) * (r : ℂ) ^ 2) * I_sq
+
+/-- The values of `H` on the curve `i/(kν)`, for `Re w > 0` or `y = 0`. -/
 theorem IsCurve.phase_eq_of_pos (hν : IsCurve τ ν) (hφ : IsExtremal 1 φ)
     (hτ : IsZeroSeq φ τ) (y : ℝ) (hw : 0 < (I / (invConst * ν y)).re ∨ y = 0) :
     phase τ (I / (invConst * ν y)) = xcurve y := by
@@ -275,45 +309,7 @@ theorem IsCurve.phase_eq_of_pos (hν : IsCurve τ ν) (hφ : IsExtremal 1 φ)
     rw [this, Complex.exp_add, exp_pi_mul_I, ← ofReal_exp, neg_one_mul]
   rw [hV] at hC
   set u := exp (I * Real.pi * phase τ w) with hu
-  have hu1 : u = (r + I) / (1 + I * r) := by
-    have h0 : (1 : ℂ) + I * r ≠ 0 := fun h ↦ by
-      have := congrArg re h
-      simp at this
-    rw [eq_div_iff h0]
-    linear_combination hC + u * I_sq
-  set θ := Real.arctan r
-  have hu2 : u = exp (I * Real.pi * xcurve y) := by
-    have h1 : I * Real.pi * (xcurve y : ℂ) = Real.pi / 2 * I - θ * I - θ * I := by
-      have h2 : Real.pi * xcurve y = Real.pi / 2 - θ - θ := by
-        rw [xcurve, ← hr]
-        have := Real.pi_ne_zero
-        field_simp
-        ring
-      have h3 := congrArg (fun t : ℝ ↦ (t : ℂ) * I) h2
-      push_cast at h3
-      linear_combination h3
-    have hc : 0 < Real.cos θ := Real.cos_arctan_pos r
-    have hs : Real.sin θ = r * Real.cos θ := by
-      have h := Real.tan_arctan r
-      rw [Real.tan_eq_sin_div_cos, div_eq_iff hc.ne'] at h
-      exact h
-    have h4 : exp (-(θ * I)) = Real.cos θ * (1 - I * r) := by
-      rw [← neg_mul, Complex.exp_mul_I, Complex.cos_neg, Complex.sin_neg, ← ofReal_cos,
-        ← ofReal_sin, hs]
-      push_cast
-      ring
-    have h7 : exp (Real.pi / 2 * I) = I := by rw [exp_mul_I]; simp
-    have h0 : (1 : ℂ) + I * r ≠ 0 := fun h ↦ by
-      have := congrArg re h
-      simp at this
-    have h8 : (Real.cos θ : ℂ) ^ 2 * (1 + (r : ℂ) ^ 2) = 1 := by
-      have h : Real.cos θ ^ 2 * (1 + r ^ 2) = 1 := by
-        rw [Real.cos_sq_arctan, one_div_mul_cancel (by positivity)]
-      exact_mod_cast h
-    rw [h1, sub_eq_add_neg, sub_eq_add_neg, Complex.exp_add, Complex.exp_add, h7, hu1,
-      div_eq_iff h0, h4]
-    linear_combination (-(I * (1 - I * r))) * h8 +
-      ((r : ℂ) + I * (Real.cos θ : ℂ) ^ 2 * (1 - I * r) * (r : ℂ) ^ 2) * I_sq
+  have hu2 : u = exp (I * Real.pi * xcurve y) := eq_exp_xcurve hC
   obtain ⟨n, hn⟩ := Complex.exp_eq_exp_iff_exists_int.1 (hu.symm.trans hu2)
   have hn' : phase τ w = xcurve y + 2 * n := by
     have h : (I * Real.pi : ℂ) ≠ 0 := mul_ne_zero I_ne_zero (ofReal_ne_zero.2 Real.pi_ne_zero)
@@ -544,14 +540,11 @@ theorem IsCurve.continuous_density (hν : IsCurve τ ν) (hφ : IsExtremal 1 φ)
       exact (density_eq_zero ν hy.le).symm
     exact continuousAt_const.congr h1
 
-/-- The limit `Im H → 0`, `P(H) → 0` at the point `0` of the boundary of the upper domain. -/
-theorem tendsto_at_zero (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) {m : ℝ → ℝ}
-    (hm : IsDensity m) :
-    Tendsto (fun w ↦ (phase τ w).im) (𝓝[upperDomain τ] 0) (𝓝 0) ∧
-      Tendsto (fun w ↦ poisson m (phase τ w)) (𝓝[upperDomain τ] 0) (𝓝 0) := by
+/-- `|Im H(i/(kw))| → ∞` when `w → 0` in the upper domain. -/
+private theorem tendsto_abs_im_phase_I_div (hτ : IsZeroSeq φ τ) :
+    Tendsto (fun w ↦ |(phase τ (I / (invConst * w))).im|) (𝓝[upperDomain τ] 0) atTop := by
   set F := 𝓝[upperDomain τ] (0 : ℂ)
   have hk := invConst_pos
-  have hmem : ∀ᶠ w in F, w ∈ upperDomain τ := self_mem_nhdsWithin
   have hz : Tendsto (fun w ↦ I / (invConst * w)) F (Bornology.cobounded ℂ) := by
     have h1 : F ≤ 𝓝[≠] (0 : ℂ) := nhdsWithin_mono _ fun w hw h ↦ by
       rw [mem_singleton_iff] at h
@@ -563,88 +556,121 @@ theorem tendsto_at_zero (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) {m : ℝ
     refine h3.congr fun w ↦ ?_
     rw [norm_div, norm_I, norm_mul, norm_real, Real.norm_of_nonneg hk.le, norm_inv, one_div,
       mul_inv]
-  have hsub := (tendsto_phase_sub hτ).comp hz
-  have hHz : Tendsto (fun w ↦ ‖phase τ (I / (invConst * w))‖) F atTop := by
-    have h1 : Tendsto (fun w ↦ phase τ (I / (invConst * w))) F (Bornology.cobounded ℂ) := by
-      rw [← tendsto_norm_atTop_iff_cobounded]
-      have h2 := tendsto_norm_atTop_iff_cobounded.2 hz
-      refine tendsto_atTop_mono' F ?_ (tendsto_atTop_add_const_right F (-1) h2)
-      filter_upwards [(tendsto_zero_iff_norm_tendsto_zero.1 hsub).eventually_le_const
-        one_pos] with w hw
-      have := norm_sub_norm_le (I / (invConst * w)) (phase τ (I / (invConst * w)))
-      rw [norm_sub_rev] at this
-      simp only [Function.comp_apply] at hw
-      linarith
-    exact tendsto_norm_atTop_iff_cobounded.2 h1
-  have him : Tendsto (fun w ↦ |(phase τ (I / (invConst * w))).im|) F atTop := by
-    refine tendsto_atTop_mono' F ?_ (tendsto_atTop_add_const_right F (-1) hHz)
-    filter_upwards [hmem] with w hw
-    have hz0 := re_I_div_pos hw.1
-    have h1 := hz0.trans (phase_re_pos hτ hz0)
-    have := norm_le_abs_re_add_abs_im (phase τ (I / (invConst * w)))
-    rw [abs_of_pos h1] at this
-    have := hw.2
+  have hHz := tendsto_norm_cobounded_atTop.comp ((tendsto_phase_cobounded hτ).comp hz)
+  refine tendsto_atTop_mono' F ?_ (tendsto_atTop_add_const_right F (-1) hHz)
+  filter_upwards [self_mem_nhdsWithin] with w hw
+  have hz0 := re_I_div_pos hw.1
+  have h1 := hz0.trans (phase_re_pos hτ hz0)
+  have := norm_le_abs_re_add_abs_im (phase τ (I / (invConst * w)))
+  rw [abs_of_pos h1] at this
+  have := hw.2
+  simp only [Function.comp_apply]
+  linarith
+
+/-- If `u (1 - iV) = i - V` with `|V| = e^{-πt}` and `|t| ≥ 1`, then `u² + 1` is small. -/
+private theorem norm_sq_add_one_le {u V : ℂ} {t : ℝ} (h : u * (1 - I * V) = I - V)
+    (hVn : ‖V‖ = Real.exp (-(Real.pi * t))) (h1 : 1 ≤ |t|) :
+    ‖u ^ 2 + 1‖ ≤ 4 / (Real.exp (Real.pi * |t|) - 2) := by
+  have h3 : 2 < Real.exp (Real.pi * |t|) := by
+    have h4 := Real.add_one_le_exp (Real.pi * |t|)
+    have h5 : Real.pi * 1 ≤ Real.pi * |t| := mul_le_mul_of_nonneg_left h1 Real.pi_pos.le
+    have := Real.pi_gt_three
     linarith
-  have hsq : Tendsto (fun w ↦ exp (I * Real.pi * phase τ w) ^ 2 + 1) F (𝓝 0) := by
-    have hb : Tendsto (fun w ↦ 4 / (Real.exp (Real.pi * |(phase τ (I / (invConst * w))).im|) - 2))
-        F (𝓝 0) := by
-      refine Tendsto.const_div_atTop ?_ 4
-      exact tendsto_atTop_add_const_right F (-2)
-        (Real.tendsto_exp_atTop.comp (him.const_mul_atTop Real.pi_pos))
-    refine squeeze_zero_norm' ?_ hb
-    filter_upwards [hmem, him.eventually_ge_atTop 1] with w hw h1
-    obtain ⟨hV, h⟩ := cayley_of_mem hφ hτ hw
-    set t := (phase τ (I / (invConst * w))).im
-    set V := exp (I * Real.pi * phase τ (I / (invConst * w)))
-    set u := exp (I * Real.pi * phase τ w)
-    have hVn : ‖V‖ = Real.exp (-(Real.pi * t)) := norm_exp_I_pi _
-    have h0 : (1 : ℂ) - I * V ≠ 0 := fun h ↦ by
-      have := congrArg re h
-      simp at this
-      linarith
-    have h2 : u ^ 2 + 1 = -4 * I * V / (1 - I * V) ^ 2 := by
-      rw [eq_div_iff (pow_ne_zero 2 h0)]
-      have h3 : (u ^ 2 + 1) * (1 - I * V) ^ 2 = (I - V) ^ 2 + (1 - I * V) ^ 2 := by
-        rw [← h]
-        ring
-      rw [h3]
-      linear_combination (1 + V ^ 2) * I_sq
-    have h3 : 2 < Real.exp (Real.pi * |t|) := by
-      have h4 := Real.add_one_le_exp (Real.pi * |t|)
-      have h5 : Real.pi * 1 ≤ Real.pi * |t| := mul_le_mul_of_nonneg_left h1 Real.pi_pos.le
-      have := Real.pi_gt_three
-      linarith
-    have h4 : |‖V‖ - 1| ≤ ‖1 - I * V‖ := by
-      have := abs_norm_sub_norm_le 1 (I * V)
-      rwa [norm_one, norm_mul, norm_I, one_mul, abs_sub_comm] at this
-    have h5 : ‖V‖ * (Real.exp (Real.pi * |t|) - 2) ≤ (‖V‖ - 1) ^ 2 := by
-      have h6 : ‖V‖ * Real.exp (Real.pi * |t|) ≤ ‖V‖ ^ 2 + 1 := by
-        rw [hVn, ← Real.exp_add, ← Real.exp_natCast_mul]
-        rcases le_total 0 t with h | h
-        · rw [abs_of_nonneg h, neg_add_cancel, Real.exp_zero]
-          linarith [Real.exp_pos ((2 : ℕ) * -(Real.pi * t))]
-        · rw [abs_of_nonpos h]
-          have : -(Real.pi * t) + Real.pi * -t = (2 : ℕ) * -(Real.pi * t) := by
-            push_cast
-            ring
-          rw [this]
-          linarith
-      nlinarith
-    have h6 : 0 < (‖V‖ - 1) ^ 2 := by
-      have hV0 : 0 < ‖V‖ := hVn ▸ Real.exp_pos _
-      exact (mul_pos hV0 (by linarith)).trans_le h5
-    rw [h2, norm_div, norm_pow, norm_mul, norm_mul, norm_neg, norm_I, mul_one]
-    have h7 : (‖V‖ - 1) ^ 2 ≤ ‖1 - I * V‖ ^ 2 := by
-      rw [← sq_abs]
-      exact pow_le_pow_left₀ (abs_nonneg _) h4 2
-    rw [show ‖(4 : ℂ)‖ = 4 by norm_num, div_le_div_iff₀ (h6.trans_le h7) (by linarith)]
+  have h4 : |‖V‖ - 1| ≤ ‖1 - I * V‖ := by
+    have := abs_norm_sub_norm_le 1 (I * V)
+    rwa [norm_one, norm_mul, norm_I, one_mul, abs_sub_comm] at this
+  have h5 : ‖V‖ * (Real.exp (Real.pi * |t|) - 2) ≤ (‖V‖ - 1) ^ 2 := by
+    have h6 : ‖V‖ * Real.exp (Real.pi * |t|) ≤ ‖V‖ ^ 2 + 1 := by
+      rw [hVn, ← Real.exp_add, ← Real.exp_natCast_mul]
+      rcases le_total 0 t with h | h
+      · rw [abs_of_nonneg h, neg_add_cancel, Real.exp_zero]
+        linarith [Real.exp_pos ((2 : ℕ) * -(Real.pi * t))]
+      · rw [abs_of_nonpos h]
+        have : -(Real.pi * t) + Real.pi * -t = (2 : ℕ) * -(Real.pi * t) := by
+          push_cast
+          ring
+        rw [this]
+        linarith
     nlinarith
+  have hV0 : 0 < ‖V‖ := hVn ▸ Real.exp_pos _
+  have h6 : 0 < (‖V‖ - 1) ^ 2 := (mul_pos hV0 (by linarith)).trans_le h5
+  have h7 : (‖V‖ - 1) ^ 2 ≤ ‖1 - I * V‖ ^ 2 := by
+    rw [← sq_abs]
+    exact pow_le_pow_left₀ (abs_nonneg _) h4 2
+  have h0 : (1 : ℂ) - I * V ≠ 0 := norm_pos_iff.1 <| by
+    exact lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) (by simpa using h6.trans_le h7)
+  have h2 : u ^ 2 + 1 = -4 * I * V / (1 - I * V) ^ 2 := by
+    rw [eq_div_iff (pow_ne_zero 2 h0)]
+    have h3 : (u ^ 2 + 1) * (1 - I * V) ^ 2 = (I - V) ^ 2 + (1 - I * V) ^ 2 := by
+      rw [← h]
+      ring
+    rw [h3]
+    linear_combination (1 + V ^ 2) * I_sq
+  rw [h2, norm_div, norm_pow, norm_mul, norm_mul, norm_neg, norm_I, mul_one]
+  rw [show ‖(4 : ℂ)‖ = 4 by norm_num, div_le_div_iff₀ (h6.trans_le h7) (by linarith)]
+  nlinarith
+
+/-- `e^{2πiH(w)} + 1 → 0` when `w → 0` in the upper domain. -/
+private theorem tendsto_exp_sq_add_one (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) :
+    Tendsto (fun w ↦ exp (I * Real.pi * phase τ w) ^ 2 + 1) (𝓝[upperDomain τ] 0) (𝓝 0) := by
+  have him := tendsto_abs_im_phase_I_div (φ := φ) hτ
+  have hb : Tendsto (fun w ↦ 4 / (Real.exp (Real.pi * |(phase τ (I / (invConst * w))).im|) - 2))
+      (𝓝[upperDomain τ] 0) (𝓝 0) := by
+    refine Tendsto.const_div_atTop ?_ 4
+    exact tendsto_atTop_add_const_right _ (-2)
+      (Real.tendsto_exp_atTop.comp (him.const_mul_atTop Real.pi_pos))
+  refine squeeze_zero_norm' ?_ hb
+  filter_upwards [self_mem_nhdsWithin, him.eventually_ge_atTop 1] with w hw h1
+  exact norm_sq_add_one_le (cayley_of_mem hφ hτ hw).2 (norm_exp_I_pi _) h1
+
+/-- On the level set `P ≥ ε` of the closed upper half plane, `e^{2πis} + 1` stays away from `0`. -/
+private theorem exists_pos_le_norm_exp_sq_add_one {m : ℝ → ℝ} (hm : IsDensity m) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∃ δ, 0 < δ ∧ ∀ s : ℂ, ε ≤ poisson m s → 0 ≤ s.im → δ ≤ ‖exp (I * Real.pi * s) ^ 2 + 1‖ := by
+  have hg : Continuous (fun s : ℂ ↦ ‖exp (I * Real.pi * s) ^ 2 + 1‖) := by fun_prop
+  obtain ⟨δ, hδ, hK⟩ := (hm.isCompact_le_poisson hε).exists_forall_le' hg.continuousOn
+    (a := 0) (fun s hs ↦ by
+      refine norm_pos_iff.2 fun h ↦ ?_
+      have h1 : ‖exp (I * Real.pi * s) ^ 2‖ = 1 := by
+        rw [eq_neg_of_add_eq_zero_left h, norm_neg, norm_one]
+      rw [norm_pow, norm_exp_I_pi] at h1
+      have h2 := (pow_eq_one_iff_of_nonneg (Real.exp_pos _).le two_ne_zero).1 h1
+      rw [Real.exp_eq_one_iff, neg_eq_zero, mul_eq_zero] at h2
+      have h3 : (s.re : ℂ) = s :=
+        Complex.ext (by simp) (by simpa using (h2.resolve_left Real.pi_ne_zero).symm)
+      have h4 : ε ≤ m s.re := by
+        rw [← IsDensity.poisson_ofReal (m := m), h3]
+        exact hs.1
+      have h5 : |s.re| < 1 / 2 := by
+        by_contra h6
+        rw [hm.eq_zero _ (not_lt.1 h6)] at h4
+        linarith
+      rw [← h3, ← Complex.exp_natCast_mul] at h
+      have h6 := congrArg re h
+      have h7 : ((2 : ℕ) : ℂ) * (I * Real.pi * s.re) = ((2 * Real.pi * s.re : ℝ) : ℂ) * I := by
+        push_cast
+        ring
+      rw [h7, add_re, exp_ofReal_mul_I_re, one_re, zero_re] at h6
+      have h8 : Real.cos (Real.pi * s.re) = 0 := by
+        have h9 := Real.cos_two_mul (Real.pi * s.re)
+        rw [← mul_assoc] at h9
+        exact pow_eq_zero_iff two_ne_zero |>.1 (by linarith)
+      refine (Real.cos_pos_of_mem_Ioo ⟨?_, ?_⟩).ne' h8
+      · nlinarith [(abs_lt.1 h5).1, Real.pi_pos]
+      · nlinarith [(abs_lt.1 h5).2, Real.pi_pos])
+  exact ⟨δ, hδ, fun s h1 h2 ↦ hK s ⟨h1, h2⟩⟩
+
+/-- The limit `Im H → 0`, `P(H) → 0` at the point `0` of the boundary of the upper domain. -/
+theorem tendsto_at_zero (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) {m : ℝ → ℝ}
+    (hm : IsDensity m) :
+    Tendsto (fun w ↦ (phase τ w).im) (𝓝[upperDomain τ] 0) (𝓝 0) ∧
+      Tendsto (fun w ↦ poisson m (phase τ w)) (𝓝[upperDomain τ] 0) (𝓝 0) := by
+  have hsq := tendsto_exp_sq_add_one hφ hτ
   constructor
-  · have h1 : Tendsto (fun w ↦ ‖exp (I * Real.pi * phase τ w) ^ 2‖) F (𝓝 1) := by
-      have := (hsq.sub_const 1).norm
-      simpa using this
-    have h2 : Tendsto (fun w ↦ Real.log ‖exp (I * Real.pi * phase τ w) ^ 2‖ / (-(2 * Real.pi)))
-        F (𝓝 (Real.log 1 / (-(2 * Real.pi)))) := (h1.log one_ne_zero).div_const _
+  · have h1 : Tendsto (fun w ↦ ‖exp (I * Real.pi * phase τ w) ^ 2‖) (𝓝[upperDomain τ] 0)
+        (𝓝 1) := by
+      simpa using (hsq.sub_const 1).norm
+    have h2 := (h1.log one_ne_zero).div_const (-(2 * Real.pi))
     rw [Real.log_one, zero_div] at h2
     refine h2.congr fun w ↦ ?_
     rw [norm_pow, norm_exp_I_pi, Real.log_pow, Real.log_exp]
@@ -653,41 +679,11 @@ theorem tendsto_at_zero (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) {m : ℝ
     field_simp
   · rw [Metric.tendsto_nhds]
     intro ε hε
-    have hg : Continuous (fun s : ℂ ↦ ‖exp (I * Real.pi * s) ^ 2 + 1‖) := by fun_prop
-    obtain ⟨δ, hδ, hK⟩ := (hm.isCompact_le_poisson hε).exists_forall_le' hg.continuousOn
-      (a := 0) (fun s hs ↦ by
-        refine norm_pos_iff.2 fun h ↦ ?_
-        have h1 : ‖exp (I * Real.pi * s) ^ 2‖ = 1 := by
-          rw [eq_neg_of_add_eq_zero_left h, norm_neg, norm_one]
-        rw [norm_pow, norm_exp_I_pi] at h1
-        have h2 := (pow_eq_one_iff_of_nonneg (Real.exp_pos _).le two_ne_zero).1 h1
-        rw [Real.exp_eq_one_iff, neg_eq_zero, mul_eq_zero] at h2
-        have h3 : (s.re : ℂ) = s :=
-          Complex.ext (by simp) (by simpa using (h2.resolve_left Real.pi_ne_zero).symm)
-        have h4 : ε ≤ m s.re := by
-          rw [← IsDensity.poisson_ofReal (m := m), h3]
-          exact hs.1
-        have h5 : |s.re| < 1 / 2 := by
-          by_contra h6
-          rw [hm.eq_zero _ (not_lt.1 h6)] at h4
-          linarith
-        rw [← h3, ← Complex.exp_natCast_mul] at h
-        have h6 := congrArg re h
-        have h7 : ((2 : ℕ) : ℂ) * (I * Real.pi * s.re) = ((2 * Real.pi * s.re : ℝ) : ℂ) * I := by
-          push_cast
-          ring
-        rw [h7, add_re, exp_ofReal_mul_I_re, one_re, zero_re] at h6
-        have h8 : Real.cos (Real.pi * s.re) = 0 := by
-          have h9 := Real.cos_two_mul (Real.pi * s.re)
-          rw [← mul_assoc] at h9
-          exact pow_eq_zero_iff two_ne_zero |>.1 (by linarith)
-        refine (Real.cos_pos_of_mem_Ioo ⟨?_, ?_⟩).ne' h8
-        · nlinarith [(abs_lt.1 h5).1, Real.pi_pos]
-        · nlinarith [(abs_lt.1 h5).2, Real.pi_pos])
-    filter_upwards [hmem, (tendsto_zero_iff_norm_tendsto_zero.1 hsq).eventually_lt_const hδ]
-      with w hw h1
+    obtain ⟨δ, hδ, hK⟩ := exists_pos_le_norm_exp_sq_add_one hm hε
+    filter_upwards [self_mem_nhdsWithin,
+      (tendsto_zero_iff_norm_tendsto_zero.1 hsq).eventually_lt_const hδ] with w hw h1
     rw [Real.dist_0_eq_abs, abs_of_nonneg (hm.poisson_nonneg _)]
     by_contra h2
-    exact (hK _ ⟨not_lt.1 h2, (phase_im_pos hφ hτ hw).le⟩).not_gt h1
+    exact (hK _ (not_lt.1 h2) (phase_im_pos hφ hτ hw).le).not_gt h1
 
 end HBFunction

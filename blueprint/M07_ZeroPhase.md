@@ -33,3 +33,17 @@ Numbers: `𝒞₁ ≥ 1/2` (power trick: `𝒞₂/2 ≤ 𝒞₁/1`, `𝒞₂ = 1
  `∫_K^∞ds/(1+s²/4) = 2 arctan(2/K) ≤ 4/K ≤ 0.94`, times `2/π`: `≤ 0.6`.
 
 **12. `exists_curve`.** For real `y`, `T_y(z) = 1+iy-(H(z)-z)` maps `{Re z ≥ 1/2}` into `{1/2 < Re z < 1}` (5, 7) and is a contraction (11): one fixed point `ν(y)`. Continuity: `|ν(y)-ν(y')| ≤ 10|y-y'|`. Uniqueness in `Re z > 0`: `Re H(z) = 1` excludes `Re z ≤ 1/2` (6). Conjugation: `phase_conj` and uniqueness.
+
+## Implementation notes
+
+Differences of the final proof with this document.
+* 2: that `Φ` is positive at real points of `(-τ_0, τ_0)` is `exists_twistedProd_pos`.
+* 5: `Re arctan(1/Z) = (π/2 - arctan((|Z|²-1)/(2 Re Z)))/2` (`re_arctan_one_div`); it gives both the
+  monotonicity in `s` and the bound `arctan(1/(K Re z))`. The strict bounds of the alternating series come from
+  Mathlib's partial sum bounds (`alternating_mem_Ioo`).
+* 11: no integral. The bound is for the partial sums of even order, with `|g'| ≤ 1/(1+s²/4)` compared with the
+  derivative of `2 arctan(s/2)` (`norm_kernel_sub_le`, `norm_partialSum_sub_le`).
+* Added: `tendsto_phase_cobounded` (`H(z) → ∞`), `le_tau_zero` (`τ_0 ≥ 1.37`) and
+  `hasSum_alternating_of_pairs` (also used in M09).
+* Names changed: `offCut` is `cayley_mem_slitPlane`,
+  `tendsto_term` is `tendsto_arctan_div`, `summable_pairs` is `summable_arctan_pairs`.

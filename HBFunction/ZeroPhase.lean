@@ -11,11 +11,15 @@ public import HBFunction.ZeroPhase.Arctan
 /-!
 # The phase function `H` of the functional equation
 
-`H(z) = z + (2/π) ∑ (-1)^{n+1} arctan(1/(2π 𝒞₁ z τ_n))`. By the functional equation,
-`H(τ_n) = n + 1/2`, and `e^{iπ H(w)}` is a Cayley transform of `e^{iπ H(z)}` for `w = i/(2π 𝒞₁ z)`.
-In the half-plane `Re z ≥ 1/2` the function `H` is a small perturbation of the identity.
+`H(z) = z + (2/π) ∑ (-1)^{n+1} arctan(1/(2π 𝒞₁ z τ_n))`, the function used for Theorem 5.4 of the
+paper. By the functional equation, `H(τ_n) = n + 1/2`, and `e^{iπ H(w)}` is a Cayley transform of
+`e^{iπ H(z)}` for `w = i/(2π 𝒞₁ z)`. In the half-plane `Re z ≥ 1/2` the function `H` is a small
+perturbation of the identity, so that the curve `Re H = 1` is given by the fixed points of a
+contraction (`exists_curve`).
 
 The general estimates are in `HBFunction.ZeroPhase.Arctan`.
+
+Module document: `blueprint/M07_ZeroPhase.md`.
 
 ## Implementation notes
 
@@ -45,32 +49,21 @@ noncomputable def phase (τ : ℕ → ℝ) (z : ℂ) : ℂ := z + 2 / Real.pi * 
 /-- The plane without the segment of the imaginary axis between `±i/(2π 𝒞₁ τ_1)`. -/
 def phaseDomain (τ : ℕ → ℝ) : Set ℂ := {z | z.re ≠ 0 ∨ 1 / (invConst * τ 0) < |z.im|}
 
-/-! ### Alternating series summed in pairs -/
-
-private lemma hasSum_alternating_of_pairs {g : ℕ → ℂ} {s : ℂ}
-    (hs : HasSum (fun j ↦ g (2 * j) - g (2 * j + 1)) s) (hg : Tendsto g atTop (𝓝 0)) :
-    HasSum (fun n ↦ (-1) ^ n * g n) s (conditional ℕ) := by
-  refine hasSum_conditional_of_pairs ?_ ?_
-  · refine hs.congr_fun fun j ↦ ?_
-    rw [pow_succ, pow_mul, neg_one_sq, one_pow]
-    ring
-  · refine squeeze_zero_norm (fun n ↦ le_of_eq ?_) (tendsto_zero_iff_norm_tendsto_zero.1 hg)
-    rw [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
-
+/-- `𝒞₁ ≥ 1/2`, since `𝒞₂ = 1`. -/
 theorem half_le_C₁ : 1 / 2 ≤ C₁ := by
   have h := pointConst_nat_mul_le (p := 1) one_pos (k := 2) two_pos
   rw [show ((2 : ℕ) : ℝ) * 1 = 2 by norm_num, pointConst_two, div_one] at h
   exact h
 
+/-- The domain of `H` is open. -/
 theorem isOpen_phaseDomain (τ : ℕ → ℝ) : IsOpen (phaseDomain τ) := by
   exact (isOpen_ne_fun continuous_re continuous_const).union
     (isOpen_lt continuous_const (continuous_abs.comp continuous_im))
 
 /-- `2π𝒞₁ > 0`. -/
 theorem invConst_pos : 0 < invConst := by
-  have := half_le_C₁
+  have := C₁_pos
   unfold invConst
-  have := Real.pi_pos
   positivity
 
 /-- `2π𝒞₁ ≥ π`. -/
@@ -89,12 +82,6 @@ private lemma ne_zero_of_mem_phaseDomain {τ : ℕ → ℝ} (h0 : 0 < τ 0) {z :
   · exact hz rfl
   · rw [zero_im, abs_zero] at hz
     linarith
-
-private lemma neg_mem_phaseDomain {τ : ℕ → ℝ} {z : ℂ} (hz : z ∈ phaseDomain τ) :
-    -z ∈ phaseDomain τ := by
-  rcases hz with hz | hz
-  · exact Or.inl (by simpa using hz)
-  · exact Or.inr (by simpa using hz)
 
 private lemma mem_phaseDomain_of_re_pos {τ : ℕ → ℝ} {z : ℂ} (hz : 0 < z.re) :
     z ∈ phaseDomain τ := Or.inl hz.ne'
@@ -141,7 +128,7 @@ private lemma hasSum_term {φ : ℂ → ℂ} {τ : ℕ → ℝ} (hτ : IsZeroSeq
       (∑' j, (arctan (1 / (invConst * z) / τ (2 * j)) -
         arctan (1 / (invConst * z) / τ (2 * j + 1)))) (conditional ℕ) := by
   simp only [one_div_term z]
-  exact hasSum_alternating_of_pairs (summable_pairs hτ _).hasSum (tendsto_term hτ _)
+  exact hasSum_alternating_of_pairs (summable_arctan_pairs hτ _).hasSum (tendsto_arctan_div hτ _)
 
 private lemma phaseSum_eq_tsum {φ : ℂ → ℂ} {τ : ℕ → ℝ} (hτ : IsZeroSeq φ τ) (z : ℂ) :
     phaseSum τ z = ∑' j, (arctan (1 / (invConst * z) / τ (2 * j)) -
@@ -152,17 +139,19 @@ section
 
 variable {φ : ℂ → ℂ} {τ : ℕ → ℝ}
 
+/-- The series `phaseSum` converges, in the order of `ℕ`, at every point. -/
 theorem hasSum_phaseSum (hτ : IsZeroSeq φ τ) (z : ℂ) :
     HasSum (fun n ↦ (-1) ^ n * arctan (1 / (invConst * z * τ n))) (phaseSum τ z)
       (conditional ℕ) := by
   have h := hasSum_term hτ z
   rwa [← phaseSum_eq_tsum hτ] at h
 
+/-- `H` is holomorphic on `phaseDomain`. -/
 theorem differentiableOn_phase (hτ : IsZeroSeq φ τ) :
     DifferentiableOn ℂ (phase τ) (phaseDomain τ) := by
   refine differentiableOn_id.add (DifferentiableOn.const_mul (fun z₀ hz₀ ↦ ?_) _)
   have hk := invConst_pos
-  have hp : ∀ n, 0 < τ n := fun n ↦ hτ.2.1.trans_le (hτ.1.monotone n.zero_le)
+  have hp := hτ.pos
   have hz0 : 0 < ‖z₀‖ := norm_pos_iff.2 (ne_zero_of_mem_phaseDomain hτ.2.1 hz₀)
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 (isOpen_phaseDomain τ) z₀ hz₀
   set U := Metric.ball z₀ (min r (‖z₀‖ / 2))
@@ -210,7 +199,7 @@ theorem differentiableOn_phase (hτ : IsZeroSeq φ τ) :
   have h4 : DifferentiableOn ℂ (phaseSum τ) U := by
     refine hsum.congr fun z _ ↦ ?_
     rw [phaseSum_eq_tsum hτ]
-    exact ((summable_pairs hτ _).sum_add_tsum_nat_add N).symm
+    exact ((summable_arctan_pairs hτ _).sum_add_tsum_nat_add N).symm
   have hmem : z₀ ∈ U := Metric.mem_ball_self (lt_min hr (half_pos hz0))
   exact (h4.differentiableAt (Metric.isOpen_ball.mem_nhds hmem)).differentiableWithinAt
 
@@ -228,6 +217,7 @@ theorem phase_neg (hτ : IsZeroSeq φ τ) {z : ℂ} (hz : z ∈ phaseDomain τ) 
   rw [h]
   ring
 
+/-- `H` commutes with conjugation on `phaseDomain`. -/
 theorem phase_conj (hτ : IsZeroSeq φ τ) {z : ℂ} (hz : z ∈ phaseDomain τ) :
     phase τ (starRingEnd ℂ z) = starRingEnd ℂ (phase τ z) := by
   have h : phaseSum τ (starRingEnd ℂ z) = starRingEnd ℂ (phaseSum τ z) := by
@@ -250,7 +240,7 @@ theorem exp_phase (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) {z : ℂ} (hz 
         twistedProd τ (-(I / (invConst * z))) / twistedProd τ (I / (invConst * z)) := by
   have ht := isAdmissible_of_isExtremal hφ hτ
   have hk := invConst_pos
-  have hp : ∀ n, 0 < τ n := fun n ↦ hτ.2.1.trans_le (hτ.1.monotone n.zero_le)
+  have hp := hτ.pos
   have hz0 := ne_zero_of_mem_phaseDomain hτ.2.1 hz
   have hkz : (invConst : ℂ) * z ≠ 0 := mul_ne_zero (ofReal_ne_zero.2 hk.ne') hz0
   set ζ := I / (invConst * z) with hζ
@@ -330,7 +320,7 @@ theorem twistedProd_mul_exp_eq (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) {
     -(2 * √(Real.pi * C₁) * w * exp (-(1 / (4 * C₁ * w)))) * twistedProd τ (-w) =
       exp (-(I * Real.pi / 4) - I * Real.pi / 2 * w) * twistedProd τ (I / (invConst * w)) *
         (1 + I * exp (I * Real.pi * phase τ w)) := by
-  have hC : (0 : ℝ) < C₁ := lt_of_lt_of_le (by norm_num) half_le_C₁
+  have hC : (0 : ℝ) < C₁ := C₁_pos
   have hw0 := ne_zero_of_mem_phaseDomain hτ.2.1 hw
   obtain ⟨h1, -, hu⟩ := exp_phase hφ hτ hw
   set ζ := I / (invConst * w) with hζ
@@ -393,7 +383,7 @@ theorem exp_phase_mul (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) {z : ℂ}
     exp (I * Real.pi * phase τ z) * (1 - I * exp (I * Real.pi * phase τ (I / (invConst * z)))) =
       I * (1 + I * exp (I * Real.pi * phase τ (I / (invConst * z)))) := by
   have hk := invConst_pos
-  have hC : (0 : ℝ) < C₁ := lt_of_lt_of_le (by norm_num) half_le_C₁
+  have hC : (0 : ℝ) < C₁ := C₁_pos
   have hz0 := ne_zero_of_mem_phaseDomain hτ.2.1 hz
   obtain ⟨h1, -, hV⟩ := exp_phase hφ hτ hz
   set w := I / (invConst * z) with hwdef
@@ -489,6 +479,7 @@ theorem phaseSum_re_mem (hτ : IsZeroSeq φ τ) {z : ℂ} (hz : 0 < z.re) :
       gcongr)
   linarith
 
+/-- `Re H(z) > Re z` for `Re z > 0`. -/
 theorem phase_re_pos (hτ : IsZeroSeq φ τ) {z : ℂ} (hz : 0 < z.re) :
     z.re < (phase τ z).re := by
   have h := (phaseSum_re_mem hτ hz).1
@@ -506,7 +497,8 @@ private lemma abs_sub_node_le {φ : ℂ → ℂ} {τ : ℕ → ℝ} (hφ : IsExt
   rw [e]
   exact hs.le_tsum n fun _ _ ↦ sq_nonneg _
 
-private lemma le_tau_zero {φ : ℂ → ℂ} {τ : ℕ → ℝ} (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) :
+/-- The first zero is at least `1.37`. -/
+theorem le_tau_zero {φ : ℂ → ℂ} {τ : ℕ → ℝ} (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) :
     1.37 ≤ τ 0 := by
   have h := (abs_le.1 (abs_sub_node_le hφ hτ 0)).1
   rw [node, Nat.cast_zero] at h
@@ -580,7 +572,7 @@ private lemma phase_ofReal_eq_re {φ : ℂ → ℂ} {τ : ℕ → ℝ} (hτ : Is
 theorem phase_zero (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) (n : ℕ) :
     phase τ (τ n) = node n := by
   have ht := isAdmissible_of_isExtremal hφ hτ
-  have hτn : 0 < τ n := hτ.2.1.trans_le (hτ.1.monotone n.zero_le)
+  have hτn : 0 < τ n := hτ.pos n
   have hw : (τ n : ℂ) ∈ phaseDomain τ := Or.inl (by simpa using hτn.ne')
   obtain ⟨h1, -, -⟩ := exp_phase hφ hτ hw
   obtain ⟨e1, e2⟩ := twistedProd_mul_exp_eq hφ hτ hw
@@ -643,7 +635,7 @@ private lemma exists_cos_phase {φ : ℂ → ℂ} {τ : ℕ → ℝ} (hφ : IsEx
       Real.cos (Real.pi * s) = -(2 * r) / (1 + r ^ 2) := by
   have ht := isAdmissible_of_isExtremal hφ hτ
   have hk := invConst_pos
-  have hC : (0 : ℝ) < C₁ := lt_of_lt_of_le (by norm_num) half_le_C₁
+  have hC : (0 : ℝ) < C₁ := C₁_pos
   have hτ0 := le_tau_zero hφ hτ
   have hwτ : w < τ 0 := by
     norm_num at hτ0
@@ -734,7 +726,7 @@ theorem phase_ofReal (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) {w : ℝ} (
 theorem tendsto_phase_zero (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) :
     Tendsto (fun w : ℝ ↦ (phase τ w).re) (𝓝[>] 0) (𝓝 (1 / 2)) := by
   have ht := isAdmissible_of_isExtremal hφ hτ
-  have hC : (0 : ℝ) < C₁ := lt_of_lt_of_le (by norm_num) half_le_C₁
+  have hC : (0 : ℝ) < C₁ := C₁_pos
   set r : ℝ → ℝ := fun w ↦
     Real.exp (-(1 / (2 * C₁ * w))) * (twistedProd τ (-w)).re / (twistedProd τ w).re
   have hΦ : ∀ f : ℝ → ℂ, Continuous f → f 0 = 0 →
@@ -797,6 +789,18 @@ theorem tendsto_phase_sub (hτ : IsZeroSeq φ τ) :
   refine h.congr fun z ↦ ?_
   rw [phase, add_sub_cancel_left]
 
+/-- `H(z) → ∞` when `|z| → ∞`. -/
+theorem tendsto_phase_cobounded (hτ : IsZeroSeq φ τ) :
+    Tendsto (phase τ) (Bornology.cobounded ℂ) (Bornology.cobounded ℂ) := by
+  rw [← tendsto_norm_atTop_iff_cobounded]
+  refine tendsto_atTop_mono' _ ?_
+    (tendsto_atTop_add_const_right _ (-1) tendsto_norm_cobounded_atTop)
+  filter_upwards [(tendsto_zero_iff_norm_tendsto_zero.1 (tendsto_phase_sub hτ)).eventually_le_const
+    one_pos] with w hw
+  have := norm_sub_norm_le w (phase τ w)
+  rw [norm_sub_rev] at this
+  linarith
+
 /-- `H - id` is a contraction on the half-plane `Re z ≥ 1/2`. -/
 theorem norm_phase_sub_le (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) {z w : ℂ}
     (hz : 1 / 2 ≤ z.re) (hw : 1 / 2 ≤ w.re) :
@@ -813,7 +817,7 @@ theorem norm_phase_sub_le (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) {z w :
       ring
     simp only [e]
     rw [phaseSum_eq_tsum hτ]
-    exact (summable_pairs hτ _).hasSum.tendsto_sum_nat
+    exact (summable_arctan_pairs hτ _).hasSum.tendsto_sum_nat
   have h : ‖phaseSum τ z - phaseSum τ w‖ ≤ 0.94 * ‖z - w‖ :=
     le_of_tendsto' ((hlim z hz).sub (hlim w hw)).norm fun M ↦
       norm_partialSum_sub_le hτ invConst_pos hK M hz hw
