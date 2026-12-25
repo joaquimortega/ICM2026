@@ -5,6 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+public import HBFunction.EntireQuotient
 public import Mathlib.Analysis.Complex.Liouville
 public import Mathlib.Analysis.Complex.TaylorSeries
 public import Mathlib.Analysis.Complex.RemovableSingularity
@@ -91,37 +92,14 @@ theorem exists_eq_mul_of_simpleZeros {g h : ℂ → ℂ} (dg : Differentiable �
     (dh : Differentiable ℂ h) (sg : SimpleZeros g) (sh : SimpleZeros h)
     (hz : ∀ z, g z = 0 ↔ h z = 0) :
     ∃ Q : ℂ → ℂ, Differentiable ℂ Q ∧ (∀ z, Q z ≠ 0) ∧ ∀ z, g z = Q z * h z := by
-  classical
-  let Q : ℂ → ℂ := fun z ↦ if h z = 0 then deriv g z / deriv h z else g z / h z
-  refine ⟨Q, fun z0 ↦ ?_, fun z ↦ ?_, fun z ↦ ?_⟩
-  · by_cases h0 : h z0 = 0
-    · have g0 := (hz z0).2 h0
-      have hd : ∀ {u : ℂ → ℂ}, Differentiable ℂ u → DifferentiableAt ℂ (dslope u z0) z0 :=
-        fun du ↦ ((differentiableOn_dslope univ_mem).2 du.differentiableOn).differentiableAt
-          univ_mem
-      have h1 : dslope h z0 z0 ≠ 0 := by simpa using sh z0 h0
-      refine ((hd dg).div (hd dh) h1).congr_of_eventuallyEq ?_
-      have hne : ∀ᶠ z in 𝓝 z0, z ≠ z0 → h z ≠ 0 := by
-        have := (dh z0).hasDerivAt.eventually_ne (sh z0 h0) (c := 0)
-        exact eventually_nhdsWithin_iff.1 this
-      filter_upwards [hne] with z hz1
-      rcases eq_or_ne z z0 with rfl | hzz
-      · simp [Q, h0]
-      · have e : ∀ {u : ℂ → ℂ}, u z0 = 0 → dslope u z0 z = u z / (z - z0) := fun hu ↦ by
-          rw [dslope_of_ne _ hzz, slope_def_field, hu, sub_zero]
-        simp only [Q, ite_eq_right (hz1 hzz), Pi.div_apply, e g0, e h0]
-        rw [div_div_div_cancel_right₀ (sub_ne_zero.2 hzz)]
-    · refine ((dg z0).div (dh z0) h0).congr_of_eventuallyEq ?_
-      filter_upwards [(dh z0).continuousAt.eventually_ne h0] with z hz1
-      simp [Q, hz1]
-  · by_cases h0 : h z = 0
-    · simp only [Q, ite_eq_left h0]
-      exact div_ne_zero (sg z ((hz z).2 h0)) (sh z h0)
-    · simp only [Q, ite_eq_right h0]
-      exact div_ne_zero (mt (hz z).1 h0) h0
-  · by_cases h0 : h z = 0
-    · rw [h0, mul_zero, (hz z).2 h0]
-    · simp only [Q, ite_eq_right h0, div_mul_cancel₀ _ h0]
+  obtain ⟨Q, dQ, hQ⟩ := exists_entire_eq_mul dg dh sh fun z ↦ (hz z).2
+  refine ⟨Q, dQ, fun z h0 ↦ ?_, fun z ↦ (hQ z).trans (mul_comm _ _)⟩
+  have hgz : g z = 0 := by rw [hQ, h0, mul_zero]
+  refine sg z hgz ?_
+  have hd := ((dh z).hasDerivAt.mul (dQ z).hasDerivAt).deriv
+  rw [h0, (hz z).1 hgz, mul_zero, zero_mul, add_zero] at hd
+  rw [← hd]
+  exact congrArg (fun u ↦ deriv u z) (funext hQ)
 
 /-- Cauchy's estimate on the circles of integer radius. -/
 private theorem norm_iteratedDeriv_le_circle {Q : ℂ → ℂ} (dQ : Differentiable ℂ Q) (n : ℕ)

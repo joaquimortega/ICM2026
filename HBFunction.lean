@@ -15,6 +15,7 @@ public import HBFunction.Commutation
 public import HBFunction.ConstantFormula
 public import HBFunction.Defs
 public import HBFunction.DiffEq
+public import HBFunction.EntireQuotient
 public import HBFunction.FourierTransform
 public import HBFunction.FourierTransform.Lines
 public import HBFunction.FourierTransform.Taylor

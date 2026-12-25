@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import HBFunction.Defs
+public import HBFunction.EntireQuotient
 
 /-!
 # The operators `𝓛_{a,b}`: commutation and the functional equation of the eigenfunctions
@@ -671,36 +672,9 @@ theorem IsEigenfunction.eq_mul_of_functionalEq (ha : a ≠ 0) (hb : b ≠ 0)
     have h2 := hΔz ζ
     simp only [hΔ, hζ, zero_mul, zero_sub, neg_eq_zero] at h2
     exact (mul_eq_zero.1 h2).resolve_left (right_ne_zero_of_mul h1)
-  set G : ℂ → ℂ := fun z ↦ if f z = 0 then deriv F z / deriv f z else F z / f z with hG
-  have hFG : ∀ z, F z = G z * f z := by
-    intro z
-    by_cases hz : f z = 0
-    · rw [(hzero z hz).1, hz, mul_zero]
-    · simp only [hG, ite_eq_right hz]
-      rw [div_mul_cancel₀ _ hz]
-  have hGd : Differentiable ℂ G := by
-    intro ζ
-    by_cases hζ : f ζ = 0
-    · have d : ∀ g : ℂ → ℂ, Differentiable ℂ g → Differentiable ℂ (dslope g ζ) := fun g hg ↦
-        differentiableOn_univ.1
-          ((Complex.differentiableOn_dslope univ_mem).2 hg.differentiableOn)
-      have hf' := (hzero ζ hζ).2
-      have hnz : ∀ᶠ z in 𝓝 ζ, dslope f ζ z ≠ 0 :=
-        (d f hf.1 ζ).continuousAt.eventually_ne (by rwa [dslope_same])
-      have he : G =ᶠ[𝓝 ζ] fun z ↦ dslope F ζ z / dslope f ζ z := by
-        filter_upwards [hnz] with z hz
-        rcases eq_or_ne z ζ with rfl | hzζ
-        · simp only [hG, ite_eq_left hζ, dslope_same]
-        · rw [dslope_of_ne _ hzζ, slope_def_field, hζ, sub_zero] at hz
-          have hfz : f z ≠ 0 := left_ne_zero_of_mul (by rwa [div_eq_mul_inv] at hz)
-          rw [dslope_of_ne _ hzζ, dslope_of_ne _ hzζ, slope_def_field, slope_def_field, hζ,
-            (hzero ζ hζ).1, sub_zero, sub_zero, div_div_div_cancel_right₀ (sub_ne_zero.2 hzζ)]
-          simp only [hG, ite_eq_right hfz]
-      exact ((d F hF ζ).div (d f hf.1 ζ) (by rwa [dslope_same])).congr_of_eventuallyEq he
-    · have he : G =ᶠ[𝓝 ζ] fun z ↦ F z / f z := by
-        filter_upwards [(hf.1 ζ).continuousAt.eventually_ne hζ] with z hz
-        simp only [hG, ite_eq_right hz]
-      exact ((hF ζ).div (hf.1 ζ) hζ).congr_of_eventuallyEq he
+  obtain ⟨G, hGd, hFG'⟩ := exists_entire_eq_mul hF hf.1 (fun ζ hζ ↦ (hzero ζ hζ).2)
+    fun ζ hζ ↦ (hzero ζ hζ).1
+  have hFG : ∀ z, F z = G z * f z := fun z ↦ (hFG' z).trans (mul_comm _ _)
   have hGa : AnalyticOnNhd ℂ G univ := fun z _ ↦ hGd.analyticAt z
   have heven : ∀ z, G (-z) = G z := by
     have hGn : AnalyticOnNhd ℂ (fun z ↦ G (-z)) univ := fun z _ ↦
