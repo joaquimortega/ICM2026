@@ -5,6 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+public import HBFunction
 public import FourierExtremal.General
 public import FourierExtremal.Sections56
 public import FourierExtremal.SmallPSharp
