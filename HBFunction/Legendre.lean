@@ -229,9 +229,10 @@ private theorem iteratedDeriv_half_pow (j k : ℕ) (ξ : ℝ) :
   · rw [Finset.prod_eq_zero (Finset.mem_range.2 hk) (sub_self _),
       Finset.prod_eq_zero (Finset.mem_range.2 hk) (Nat.sub_self _), Nat.cast_zero]
 
-/-- A crude bound of the derivatives of `P_m` on `[-1, 1]`. -/
-theorem exists_abs_iteratedDeriv_legendreP_le (k : ℕ) :
-    ∃ K : ℝ, ∀ m : ℕ, ∀ ξ ∈ Icc (-1 : ℝ) 1, |iteratedDeriv k (legendreP m) ξ| ≤ K * 16 ^ m := by
+/-- A crude bound of the derivatives of `P_m` on `[-R, R]`, `R ≥ 1`. -/
+theorem exists_abs_iteratedDeriv_legendreP_le_of_one_le (k : ℕ) {R : ℝ} (hR : 1 ≤ R) :
+    ∃ K : ℝ, ∀ m : ℕ, ∀ ξ ∈ Icc (-R) R,
+      |iteratedDeriv k (legendreP m) ξ| ≤ K * (16 * R) ^ m := by
   obtain ⟨M, hM⟩ := (tendsto_pow_const_div_const_pow_of_one_lt (k + 1)
     (one_lt_two (α := ℝ))).bddAbove_range
   refine ⟨2 * M, fun m ξ hξ ↦ ?_⟩
@@ -239,7 +240,7 @@ theorem exists_abs_iteratedDeriv_legendreP_le (k : ℕ) :
     have := hM ⟨m + 1, rfl⟩
     rw [div_le_iff₀ (by positivity)] at this
     exact_mod_cast this
-  have hx : |(1 - ξ) / 2| ≤ 1 := by
+  have hx : |(1 - ξ) / 2| ≤ R := by
     rw [abs_le]
     constructor <;> linarith [hξ.1, hξ.2]
   have hs : iteratedDeriv k (legendreP m) ξ = ∑ j ∈ Finset.range (m + 1),
@@ -251,7 +252,8 @@ theorem exists_abs_iteratedDeriv_legendreP_le (k : ℕ) :
     rw [iteratedDeriv_fun_sum fun j _ ↦ by fun_prop]
     exact Finset.sum_congr rfl fun j _ ↦ iteratedDeriv_const_mul_field _ _
   have hterm : ∀ j ∈ Finset.range (m + 1), |(((-1) ^ j * legCoeff m j : ℤ) : ℝ) *
-      iteratedDeriv k (fun η : ℝ ↦ ((1 - η) / 2) ^ j) ξ| ≤ 8 ^ m * ((m : ℝ) + 1) ^ k := by
+      iteratedDeriv k (fun η : ℝ ↦ ((1 - η) / 2) ^ j) ξ| ≤
+        8 ^ m * (((m : ℝ) + 1) ^ k * R ^ m) := by
     intro j hj
     have hjm : j ≤ m := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
     have h1 : |(((-1) ^ j * legCoeff m j : ℤ) : ℝ)| ≤ 8 ^ m := by
@@ -266,29 +268,36 @@ theorem exists_abs_iteratedDeriv_legendreP_le (k : ℕ) :
       simp only [legCoeff, Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one,
         Int.cast_natCast, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul, Nat.abs_cast]
       exact_mod_cast h2
-    have h3 : |iteratedDeriv k (fun η : ℝ ↦ ((1 - η) / 2) ^ j) ξ| ≤ ((m : ℝ) + 1) ^ k := by
+    have h3 : |iteratedDeriv k (fun η : ℝ ↦ ((1 - η) / 2) ^ j) ξ| ≤
+        ((m : ℝ) + 1) ^ k * R ^ m := by
       rw [iteratedDeriv_half_pow, abs_mul, abs_mul, abs_pow, abs_pow, Nat.abs_cast]
       have h4 : (j.descFactorial k : ℝ) ≤ ((m : ℝ) + 1) ^ k := by
         exact_mod_cast (Nat.descFactorial_le_pow j k).trans
           (Nat.pow_le_pow_left (hjm.trans (Nat.le_succ m)) k)
       calc |(-1 / 2 : ℝ)| ^ k * (j.descFactorial k * |(1 - ξ) / 2| ^ (j - k))
-          ≤ 1 * (((m : ℝ) + 1) ^ k * 1) := by
+          ≤ 1 * (((m : ℝ) + 1) ^ k * R ^ m) := by
             gcongr
             · exact pow_le_one₀ (abs_nonneg _) (by norm_num [abs_of_neg])
-            · exact pow_le_one₀ (abs_nonneg _) hx
+            · exact (pow_le_pow_left₀ (abs_nonneg _) hx _).trans
+                (pow_le_pow_right₀ hR (by omega))
         _ = _ := by ring
     rw [abs_mul]
     exact mul_le_mul h1 h3 (abs_nonneg _) (by positivity)
   rw [hs]
-  calc _ ≤ ∑ j ∈ Finset.range (m + 1), (8 : ℝ) ^ m * ((m : ℝ) + 1) ^ k :=
+  calc _ ≤ ∑ j ∈ Finset.range (m + 1), (8 : ℝ) ^ m * (((m : ℝ) + 1) ^ k * R ^ m) :=
         (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum hterm)
-    _ = 8 ^ m * ((m : ℝ) + 1) ^ (k + 1) := by
+    _ = 8 ^ m * ((m : ℝ) + 1) ^ (k + 1) * R ^ m := by
         rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
         push_cast
         ring
-    _ ≤ 8 ^ m * (M * 2 ^ (m + 1)) := by gcongr
-    _ = 2 * M * 16 ^ m := by
-        rw [show (16 : ℝ) = 8 * 2 by norm_num, mul_pow, pow_succ]
+    _ ≤ 8 ^ m * (M * 2 ^ (m + 1)) * R ^ m := by gcongr
+    _ = 2 * M * (16 * R) ^ m := by
+        rw [mul_pow, show (16 : ℝ) = 8 * 2 by norm_num, mul_pow, pow_succ]
         ring
+
+/-- A crude bound of the derivatives of `P_m` on `[-1, 1]`. -/
+theorem exists_abs_iteratedDeriv_legendreP_le (k : ℕ) :
+    ∃ K : ℝ, ∀ m : ℕ, ∀ ξ ∈ Icc (-1 : ℝ) 1, |iteratedDeriv k (legendreP m) ξ| ≤ K * 16 ^ m := by
+  simpa using exists_abs_iteratedDeriv_legendreP_le_of_one_le k le_rfl
 
 end HBFunction

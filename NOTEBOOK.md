@@ -31,10 +31,10 @@ Mistakes, clarifications and changes of argument found while the survey was form
 1. **(5.1).** Acta writes the quotient `𝓛Φ/(zΦ)` with a sampling series and needs a two-sided estimate of `Φ` and `Φ(2k-1/2) = O(1/k²)`. This last bound does not follow from `(n+1/2-τ_n) ∈ ℓ²`, which is all that is known at that point (only `o(1/k)`); it is a gap of the proof. Here the quotient is bounded with the logarithmic derivative of `Φ`, compared with a cotangent.
 2. **The converse for (5.2).** Acta: a fixed point argument with a uniform version of Rouché's theorem, only for `Φ`. Here: `Δ(z) = f(z)F(-z)-f(-z)F(z)` satisfies `-z²Δ(z) = cΔ(c/z)`, `Δ(0) = 0`, so `Δ = 0` by Liouville, `F = fG` with `G(z) = G(c/z)` even, and `G` is constant, again by Liouville. It holds for the eigenfunctions of all the operators
    `𝓛_{a,b}`, `a, b ≠ 0` (`IsEigenfunction.eq_mul_of_functionalEq`), which answers the question at the end of Section 5 of Acta.
-3. **The characterizations.** `t = τ ⟹ ψ_tΘ_t = -1/(4𝒞₁z)`: the sign formula for the derivative of `x(ψ(x)-ψ(z))/(x²-z²)`, instead of an interpolation formula for all of `PW¹`. The converse: residues on the circles `|z| = N`.
+3. **The characterizations.** `t = τ ⟹ ψ_tΘ_t = -1/(4𝒞₁z)`: the sign formula for the derivative of `x(ψ(x)-ψ(z))/(x²-z²)`, instead of an interpolation formula for all of `PW¹`. The converse: residues on the circles `|z| = N`. The primitive of the sign is bounded by `A(1+√|x|)`, by the Cauchy–Schwarz inequality.
 4. **Theorem 5.4.** The curve `Re H = 1` is the one of Acta. There it is found by an intermediate value argument, and then it is differentiated without proof that it is differentiable or unique; the coefficients come from a deformation of a contour. Here the curve is a fixed point of a contraction, continuity is enough, and the coefficients are the moments of a positive density on
    `(-1/2,1/2)`: `n+1/2-τ_n = (1/π)∫ m(x)/(n+1/2-x) dx`. So `a_m ≥ 0` and the domain `|z| ≤ 2` can be read off.
-5. **Section 5.2.** Acta treats `|a| < 1` and does not show that there are no other eigenvalues. Here `ℓ²` perturbation arguments for all `a`.
+5. **Section 5.2.** Acta treats `|a| < 1` and does not show that there are no other eigenvalues. Here, for all `a`, a contraction for the bounded solutions of the three-term recursion; a bounded solution decays faster than any geometric sequence, so nothing is lost with respect to `ℓ²`.
 6. **Theorem 3.2.** The numerical lower bound is proved with exact rational arithmetic for `γ = 0.93`: `c₀ ≥ 1.139`.
 
 ## D. Not formalized
