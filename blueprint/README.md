@@ -26,7 +26,7 @@ Sections 5–6 from A. Bondarenko, J. Ortega-Cerdà, D. Radchenko, K. Seip, *The
 | Commutation, functional equation of the eigenfunctions, p. 726 | **new** (M05) | `diffOp_opUPlus`, `diffOp_opUMinus`, `IsEigenfunction.functionalEq` |
 | **Theorem 5.4** | **new** (M07, M08) | `theorem5_4` |
 | **Corollary 5.5**, Taylor coefficients | **new** (M04) | `corollary5_5`, `taylor_twistedProd`, `taylor_extremal`, `exists_polynomial_taylor`; the recursion is `IsEigenfunction.taylor_recursion` |
-| Section 5.2, the spectrum | **new** (M11) | `mem_spectrumOp_iff`, `spectrumOp_infinite_discrete`, `spectrumOp_asymptotic` |
+| Section 5.2, the spectrum: the set of the eigenvalues with an entire eigenfunction (the unbounded operator on `PW²_b` is not formalized) | **new** (M11) | `mem_spectrumOp_iff`, `spectrumOp_infinite_discrete`, `spectrumOp_asymptotic` |
 | Section 5.3, the condition on `κ_±` | **new** (M13), only one implication: the other is false | `kappa_condition`, `kappa_condition_iff_density` |
 | (5.3) and `f̂ = ∑ i^n ξ_n P_n` | **new** (M11, M13) | `IsEigenfunction.exists_legendre`, `kappa_condition_iff_series` |
 | Section 5.3, "(which is equivalent to the zeros being close to `n+1/2`)" | not stated (vague); the asymptotics is in the proof of `kappa_condition` | – |
@@ -70,8 +70,8 @@ numbers of the survey are in `FourierExtremal/Sections56.lean`, one line each fr
 | p. 722, `c₀ = sup 2k𝒞_{1/k}`, `𝒞_p/p` bounded, the limit with even functions | vendored: `PointEval.smallPConst` (definition), `pointConst_le_mul`, `tendsto_two_div_mul_evenPointConst` |
 | pp. 725–726: `Φ` is an eigenfunction; conjugation to `𝓛_{ab,1}`; `L_a f̂ = (𝓛_{a,1}f)^`; `L_0P_n = n(n+1)P_n`; the formula in the proof of Lemma 5.2 | `isEigenfunction_twistedProd`; `IsEigenfunction.comp_mul`, `spectrumOp_eq`; `diffOp_integral_exp`; `deriv_mul_deriv_legendreP`; `signFormula_of_isExtremal`, `SignFormula.isExtremal` |
 | p. 720, `0.5409288219 ≤ 𝒞₁ ≤ 0.5409288220`; p. 722, the digits 1.1393830 and 1.1481785 | not formalized (1.139 and 1.149 are); numerical |
-| p. 727, 100 digits of `𝒞₁`, `L_τ(1)`, exponential convergence of the truncations | not formalized; they belong to the project of the Acta paper |
-| p. 723, uniform discreteness for `p < 1/2`, monotonicity of `t_n(p)`; p. 728, signs and monotonicity of `φ̂_p` | open questions and conjectures of the survey |
+| p. 727, 100 digits of `𝒞₁`, `L_τ(1)`, exponential convergence of the truncations; the sum in (5.3) changes sign when `a` goes from 1.44 to 1.46; `Φ` belongs to the smallest eigenvalue | not formalized; they belong to the project of the Acta paper |
+| p. 723, uniform discreteness for `p < 1/2`, monotonicity of `t_n(p)`; p. 727, signs and monotonicity of `φ̂_p`; p. 728, an explanation of the commutation relation | open questions and conjectures of the survey |
 
 ## Conventions
 - Index `n : ℕ` is the index `n + 1` of the paper: `τ n` is `τ_{n+1}`, `node n = n + 1 + 1/2`, and the sign `(-1)^n` of the paper is `(-1)^(n+1)`.
