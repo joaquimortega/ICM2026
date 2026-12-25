@@ -6,7 +6,6 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import HBFunction.Characterization
-public import HBFunction.Characterization.TestFunctions
 public import HBFunction.Commutation
 public import HBFunction.ConstantFormula
 public import HBFunction.Defs
