@@ -23,7 +23,7 @@ Sections 5–6 from A. Bondarenko, J. Ortega-Cerdà, D. Radchenko, K. Seip, *The
 | Convergence of `L_τ(1)`, `Φ`; `φ₁ = Φ(z)Φ(-z)`, `Φ'(0) = L_τ(1)` | **new** (M02) | `IsAdmissible.*` |
 | **Theorem 5.1** | **new** (M04, M06) | `theorem5_1` |
 | **Lemma 5.2**, `ψ_t Θ_t = -1/(4𝒞₁z)`, **Corollary 5.3** | **new** (M03) | `lemma5_2`, `eq_iff_zeroProd_mul_theta`, `corollary5_3` |
-| Commutation, functional equation of the eigenfunctions, p. 726 | **new** (M05) | `diffOp_opUPlus`, `diffOp_opUMinus`, `IsEigenfunction.functionalEq` |
+| Commutation, functional equation of the eigenfunctions, p. 726 | **new** (M05) | `diffOp_opUPlus`, `diffOp_opUMinus`, `IsEigenfunction.functionalEq`; for general `κ_±`, not in the survey: `isEigenfunction_of_functionalEq` (proof in `NOTEBOOK.md`, C.2) |
 | **Theorem 5.4** | **new** (M07, M08) | `theorem5_4` |
 | **Corollary 5.5**, Taylor coefficients | **new** (M04) | `corollary5_5`, `taylor_twistedProd`, `taylor_extremal`, `exists_polynomial_taylor`; the recursion is `IsEigenfunction.taylor_recursion` |
 | Section 5.2, the spectrum: the set of the eigenvalues with an entire eigenfunction (the unbounded operator on `PW²_b` is not formalized) | **new** (M11) | `mem_spectrumOp_iff`, `spectrumOp_infinite_discrete`, `spectrumOp_asymptotic` |

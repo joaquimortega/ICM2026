@@ -20,6 +20,7 @@ public import HBFunction.FourierTransform
 public import HBFunction.FourierTransform.Lines
 public import HBFunction.FourierTransform.Taylor
 public import HBFunction.FunctionalEq
+public import HBFunction.FunctionalUniqueness
 public import HBFunction.Kappa
 public import HBFunction.Kappa.Basic
 public import HBFunction.Kappa.Condition
