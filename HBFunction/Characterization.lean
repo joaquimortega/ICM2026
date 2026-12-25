@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import HBFunction.TwistedProduct
+public import AnalysisToolkit.PaleyWiener.Zeros
 public import HormanderBernhardsson.Main
 
 /-!
@@ -117,10 +118,11 @@ theorem eq_iff_sineFormula (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) (ht :
   sorry
 
 /-- `eq_iff_sineFormula` is false without the condition that `t` increases, for positive `t_n` with
-`(n + 1/2 - t_n)` in `ℓ²`: exchange `τ_1` and `τ_3`. -/
+`(n + 1/2 - t_n)` in `ℓ²`: exchange `τ_1` and `τ_3`. The functions `Φ`, `ψ_t`, `Θ_t`, `A_t` do not
+change, so the other two characterizations are false too. -/
 theorem exists_sineFormula_not_strictMono (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) :
     ∃ t : ℕ → ℝ, (∀ n, 0 < t n) ∧ Memℓp (fun n ↦ node n - t n) 2 ∧ t ≠ τ ∧
-      SineFormula t (1 / C₁) := by
+      SineFormula t (1 / C₁) ∧ twistedProd t = twistedProd τ := by
   sorry
 
 /-- `t = τ` if and only if `ψ_t(z) Θ_t(z) = -1/(4 𝒞₁ z)`. -/

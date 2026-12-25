@@ -25,7 +25,7 @@ Sections 5–6 from A. Bondarenko, J. Ortega-Cerdà, D. Radchenko, K. Seip, *The
 | **Lemma 5.2**, `ψ_t Θ_t = -1/(4𝒞₁z)`, **Corollary 5.3** | **new** (M03) | `lemma5_2`, `eq_iff_zeroProd_mul_theta`, `corollary5_3` |
 | Commutation, functional equation of the eigenfunctions, p. 726 | **new** (M05) | `diffOp_opUPlus`, `diffOp_opUMinus`, `IsEigenfunction.functionalEq` |
 | **Theorem 5.4** | **new** (M07, M08) | `theorem5_4` |
-| **Corollary 5.5**, Taylor coefficients | **new** (M04) | `corollary5_5`, `taylor_twistedProd`, `taylor_extremal`, `exists_polynomial_taylor` |
+| **Corollary 5.5**, Taylor coefficients | **new** (M04) | `corollary5_5`, `taylor_twistedProd`, `taylor_extremal`, `exists_polynomial_taylor`; the recursion is `IsEigenfunction.taylor_recursion` |
 | Section 5.2, the spectrum | **new** (M11) | `mem_spectrumOp_iff`, `spectrumOp_infinite_discrete`, `spectrumOp_asymptotic` |
 | Section 5.3, the condition on `κ_±` | **new** (M13), only one implication: the other is false | `kappa_condition`, `kappa_condition_iff_density` |
 | Section 5.3, 100 digits of `𝒞₁`, `L_τ(1)`; exponential convergence of the truncations | not planned (numerical); see the end | – |
@@ -40,9 +40,10 @@ numbers of the survey are in `FourierExtremal/Sections56.lean`, one line each fr
 |---|---|---|
 | `Defs` | – | vendored `Defs` |
 | `TwistedProduct` | M02 | Defs, HB.Product |
+| `LogDeriv` | M04.3 | M02 |
 | `Characterization` | M03 | M02, HB.Main |
 | `Commutation` | M05 | Defs |
-| `DiffEq` | M04 | M03, M05 |
+| `DiffEq` | M04 | M03, M05, `LogDeriv` |
 | `FunctionalEq` | M06 | M04 |
 | `ZeroPhase` | M07 | M06 |
 | `ZeroExpansion` | M08 | M07 |
@@ -52,6 +53,9 @@ numbers of the survey are in `FourierExtremal/Sections56.lean`, one line each fr
 | `SmallPSharp` | M12 | vendored `SmallP` |
 | `Kappa` | M13 | M06, M11 |
 | `General`, `Zeros`, `Sections56` | M12 | vendored, M02 |
+
+## Hypotheses added to the survey
+- Lemma 5.2, `ψ_tΘ_t = -1/(4𝒞₁z)` and Corollary 5.3 are printed for positive `t_n` with `(n+1/2-t_n) ∈ ℓ²`. The three are false without "`t` strictly increasing" (`exists_sineFormula_not_strictMono`); the Acta paper has the hypothesis. It is part of `IsAdmissible`.
 
 ## Conventions
 - Index `n : ℕ` is the index `n + 1` of the paper: `τ n` is `τ_{n+1}`, `node n = n + 1 + 1/2`, and the sign `(-1)^n` of the paper is `(-1)^(n+1)`.

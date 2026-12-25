@@ -30,6 +30,14 @@ theorem diffOp_opUMinus (ha : a ≠ 0) (hb : b ≠ 0) (hf : DifferentiableOn ℂ
     (hz : z ≠ 0) : diffOp a b (opUMinus a b f) z = opUMinus a b (diffOp a b f) z := by
   sorry
 
+/-- The recursion for the Taylor coefficients `α_n = f^{(n)}(0)/n!` of an eigenfunction. -/
+theorem IsEigenfunction.taylor_recursion (hf : IsEigenfunction a b ev f) :
+    a * deriv f 0 = -ev * f 0 ∧ a * iteratedDeriv 2 f 0 = (2 - ev) * deriv f 0 ∧
+      ∀ n : ℕ, a * (n + 3) * (iteratedDeriv (n + 3) f 0 / (n + 3).factorial) =
+        ((n + 2) * (n + 3) - ev) * (iteratedDeriv (n + 2) f 0 / (n + 2).factorial) +
+          b ^ 2 * (iteratedDeriv n f 0 / n.factorial) := by
+  sorry
+
 /-- An eigenfunction does not vanish at `0`. -/
 theorem IsEigenfunction.apply_zero_ne_zero (ha : a ≠ 0) (hf : IsEigenfunction a b ev f) :
     f 0 ≠ 0 := by

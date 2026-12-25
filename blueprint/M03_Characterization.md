@@ -3,7 +3,7 @@
 `σ(x) = sgn ψ_t(x)`: `ψ_t` is real on `ℝ`, `σ = 1` on `(-t_0,t_0)` and `σ = (-1)^(n+1)` on `t_n < |x| < t_{n+1}`. The constant `c` is a real number, `c = 1/𝒞₁` for `t = τ`.
 
 **0. `τ` is admissible**: `theorem1_forall` (HB.Main) gives `∑(τ_n-n-3/2)² < ∞`, so `Memℓp` (`memℓp_gen_iff` with exponent 2); `IsZeroSeq` has the rest. `zeroProd τ = φ`: `IsExtremal.exists_zeros` gives `t` with `IsZeroSeq φ t` and the product; two strictly increasing enumerations of the
-same set of positive zeros coincide (`StrictMono.range_inj`; HB.Main does the same).
+same set of positive zeros coincide (`StrictMono.range_inj_of_wellFoundedLT`; the private `IsZeroSeq.unique` of HB.Main has the proof, copy it).
 
 **1. Integration by parts** (`hasSum_integral_deriv_mul_sign`). `∫_{-t_N}^{t_N} F'σ = [F(t_0)-F(-t_0)] + ∑_{n<N} (-1)^(n+1)[(F(t_{n+1})-F(t_n)) + (F(-t_n)-F(-t_{n+1}))]
 = 2∑_{n<N}(-1)^n(F(t_n)-F(-t_n)) + (-1)^N (F(t_N)-F(-t_N))`. The last term tends to 0, the left side to `∫F'σ`.
@@ -29,8 +29,8 @@ same set of positive zeros coincide (`StrictMono.range_inj`; HB.Main does the sa
 **7. `QuadraticEq.sineFormula`.** Let `z_n = (-1)^nt_n`, `Φ(z_n) = 0`. At `z = z_n` the equation gives `z_n²Φ'(z_n)Φ(-z_n) = -c/2`. Since `ψ'(z) = Φ'(z)Φ(-z)-Φ(z)Φ'(-z)`, `ψ'(z_n) = -c/(2t_n²)`, and `ψ'(-z_n) = c/(2t_n²)`. So `ψ'(t_n) = -(-1)^n c/(2t_n²)`, `ψ'(-t_n) = (-1)^nc/(2t_n²)`; in particular `c ≠ 0`
 (the zeros are simple). Let `F ∈ 𝒮`. Then `|F(z)| ≤ K e^{π|Im z|}/|z|²` for `|z| ≥ 1` (two integrations by parts; the support of `g` is in `[-π,π]`). On `|z| = N`, `N ≥ N₀`, by M02.10 `|F(z)/(z²ψ(z))| ≤ K/N²`, so `∮_{|z|=N} F/(z²ψ) → 0`. The residues: at `0`, `(F/ψ)'(0) = F'(0)`
 (`ψ` even, `ψ(0)=1`); at `t_n`: `F(t_n)/(t_n²ψ'(t_n)) = -(-1)^n(2/c)F(t_n)`; at `-t_n`: `(-1)^n(2/c)F(-t_n)`. So `F'(0) = (2/c)∑(-1)^n(F(t_n)-F(-t_n))` (absolutely convergent), which is 4 backwards.
-*Residues in Lean*: on the closed disc `|z| ≤ N` the function `F/(z²ψ)` minus the finite sum of its principal parts (simple poles `r/(z-p)`, and `F(0)/z² + F'(0)/z`) extends to a function holomorphic near the disc (it is meromorphic with removable singularities:
-`Differentiable…update`, `dslope`), so its integral is zero; `circleIntegral.integral_sub_inv_of_mem_ball`, and `∮z^{-2} = 0`. Look first for a residue theorem for circles with simple poles in Tau Ceti and in the siblings, but **do not** use `TauCeti.Contour.Cycle.isLocallyConstant_windingNumber`.
+*Residues in Lean*: `TauCeti.Contour.classicalResidueTheorem_circle_of_meromorphicOrderAt_neg` (`TauCeti.Analysis.Contour.Residue.Theorem`, compiled, independent of the forbidden `isLocallyConstant_windingNumber`); the residues at `±t_n` by `residue_eq_of_tendsto_sub_mul` (`…Residue.SimplePole`), at the double pole `0` by
+`residue_eq_of_eventuallyEq_zpow_smul` with `n = -2` (`…Residue.Basic`). `…Residue.Quotient` is not compiled: do not use it.
 
 **8. The equation in terms of `A_t` and `Θ_t`** for `c = 1/𝒞₁`. `A' = e^{1/(4𝒞₁z)}(Φ' - Φ/(4𝒞₁z²))`, so `A'(z)A(-z)+A'(-z)A(z) = Φ'(z)Φ(-z)+Φ'(-z)Φ(z) - ψ/(2𝒞₁z²)`; equal to `-1/(2𝒞₁z²)` iff the quadratic equation holds at `z` (`z ≠ 0`; at `z = 0` it says `0 = 0`).
 `Θ`: multiply `theta_eq` by `ψ(z) = A(z)A(-z)`: `ψΘ = (z/2)(A'(z)A(-z)+A'(-z)A(z))`. This gives the equation where `ψ(z) ≠ 0`, `z ≠ 0`; the other points by continuity (the zeros of `ψ` are isolated).

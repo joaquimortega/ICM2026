@@ -5,7 +5,7 @@
 **1. Commutation.** `U_±f = e^{-a/(2z)}z^{-1}e^{∓ibz}f(±ι(z))`, and `e^{∓ibz} = e^{a/(2w)}` at `w = ±ι(z)` (`a/(2w) = ±az/(2c₀) = ±bz/i = ∓ibz`). So in terms of `g`: `U_±` is `V_±g(z) = z^{-1}g(±c₀/z)`. `𝓜V_± = V_±𝓜`: with `h(z) = z^{-1}g(k/z)`, `k² = c₀² = -a²/(4b²)`, `w = k/z`: `z²h''+2zh' = z^{-1}(w²g''(w)+2wg'(w))`, and
 `b²z² - a²/(4z²) = b²w² - a²/(4w²)` because `b²z² = b²k²/w² = -a²/(4w²)` and `-a²/(4z²) = -a²w²/(4k²) = b²w²`. In Lean compute `deriv` and `deriv (deriv …)` of `opUPlus a b f` near `z ≠ 0` with `HasDerivAt` (on the open set `{0}ᶜ`, using `Filter.EventuallyEq.deriv_eq`), then `field_simp; ring`.
 
-**2. `f(0) ≠ 0`; dimension one.** The Taylor coefficients satisfy `a(n+1)α_{n+1} = (n(n+1)-ev)α_n+b²α_{n-2}`. If `α_0 = 0` all are zero, so `f = 0`. For two eigenfunctions `f`, `g`, the function `f(0)g-g(0)f` satisfies the equation and vanishes at 0, so it is 0.
+**2. `taylor_recursion`; `f(0) ≠ 0`; dimension one.** Compare the coefficients of the power series in the equation (`a = 0` is allowed in the recursion). The Taylor coefficients satisfy `a(n+1)α_{n+1} = (n(n+1)-ev)α_n+b²α_{n-2}`. If `α_0 = 0` all are zero, so `f = 0`. For two eigenfunctions `f`, `g`, the function `f(0)g-g(0)f` satisfies the equation and vanishes at 0, so it is 0.
 
 **3. `quadratic`.** `W(z) = z²(f'(z)f(-z)+f'(-z)f(z)) - a f(z)f(-z)` is entire and its derivative is zero: `W' = 2z(…)+z²(f''(z)f(-z)-f''(-z)f(z)) - a(f'(z)f(-z)-f(z)f'(-z))`, and by the equation `z²f''(z) = (a-2z)f'(z)+(ev-b²z²)f(z)`, at `-z`: `z²f''(-z) = (a+2z)f'(-z)+(ev-b²z²)f(-z)`. So `W' = 0` and `W = W(0) = -af(0)²`.
 

@@ -6,7 +6,7 @@
 
 **2. The quotient.** The zeros of `Φ` are simple and `Φ(0) = 1`, so `𝓛Φ(z) = zΦ(z)M(z)` with `M` entire. In Lean: define `M` as the quotient off the zeros and use removable singularities; or a general lemma: `f`, `g` entire, the zeros of `g` simple, `f = 0` at them ⟹ `∃ M` entire, `f = gM` (`g = zΦ`).
 
-**3. The logarithmic derivative.** `S = Φ'/Φ = ∑_n 1/(z-z_n)` (M02.4), `z_n = (-1)^nτ_n`, `v_n = (-1)^nu_n`. With `w = z + 1/2`: `z - v_{2j} = w - 2(j+1)`, `z - v_{2j+1} = w + 2(j+1)`, so by the Mittag-Leffler series of the cotangent (Mathlib `cot_series_rep`, `tendsto_logDeriv_euler_cot_sub`)
+**3. The logarithmic derivative** (module `LogDeriv`: the series of the nodes, by `cot_series_rep'` with `x = w/2`, and the limit on the imaginary axis for every admissible `t`, where `|z-z_n||z-v_n| ≥ (y²+t_n²)^{1/2}(y²+u_n²)^{1/2}`; the bound on the circles is for `τ`, private in `DiffEq`). `S = Φ'/Φ = ∑_n 1/(z-z_n)` (M02.4), `z_n = (-1)^nτ_n`, `v_n = (-1)^nu_n`. With `w = z + 1/2`: `z - v_{2j} = w - 2(j+1)`, `z - v_{2j+1} = w + 2(j+1)`, so by the Mittag-Leffler series of the cotangent (Mathlib `cot_series_rep`, `tendsto_logDeriv_euler_cot_sub`)
 `∑_n 1/(z-v_n) = (π/2)cot(πw/2) - 1/w`. So `S(z) = (π/2)cot(πw/2) - 1/w + D(z)`, `D(z) = ∑_n (z_n-v_n)/((z-z_n)(z-v_n))`, absolutely convergent, `|z_n - v_n| = |u_n-τ_n| ≤ 0.13`.
  - *On the circles* `|w| = 2N+1`, `N ≥ 1`: `|z - v_n| = |w ∓ 2(j+1)| ≥ |2N+1-2(j+1)| ≥ 1`, `|z-z_n| ≥ |z-v_n| - 0.13 ≥ 0.87|z-v_n|`, so `|D| ≤ 2·0.15∑_j 1/(2N-1-2j)² ≤ K`. `|cot(πw/2)| ≤ K` there: `|cot(x+iy)|² ≤ 1 + 1/(sin²x+sinh²y)`; as in M02.10, if `|Im w| ≤ 1/2` then `|Re w|` is within `1/8` of `2N+1`,
    and `|sin(π Re w/2)| ≥ 1/2`. So `|S| ≤ K` on the circles.
@@ -26,4 +26,4 @@
 
 **8. Taylor coefficients.** Let `α_n = Φ^{(n)}(0)/n!`. (5.1) gives `a(n+1)α_{n+1} = (n(n+1)-ev)α_n + b²α_{n-2}` (`α_{-1}=α_{-2}=0`; prove it by taking `n` derivatives at 0, or from `HasSum` of the power series and uniqueness). `1/a = 2𝒞₁`. `α_0=1`, `α_1 = -ev/a = L`,
 `α_2 = (2+aL)L/(2a) = L²/2+2L𝒞₁`, `α_3 = ((6+aL)α_2+b²)/(3a)` = the printed value (check: `(6+aL)α_2/(3a) = (4𝒞₁+L/3)(L²/2+2L𝒞₁) = L³/6+8/3L²𝒞₁+8L𝒞₁²`, `b²/(3a) = π²𝒞₁/6`). For `φ`: Cauchy product of `Φ(z)` and `Φ(-z)`: `β_2 = 2α_2-α_1²`, `β_4 = 2α_4-2α_1α_3+α_2²`; or the recursion of 7.
-Existence of the polynomials: strong recursion, `P_{n+1} = (2X_1/(n+1))·((n(n+1)+X_2/(2X_1))P_n + …)`: note `-ev·2𝒞₁ = L`, so `α_{n+1} = (2𝒞₁n(n+1)α_n + Lα_n + (π²/2)𝒞₁α_{n-2})/(n+1)`, polynomial. `Q_n = ∑_{k≤n}(-1)^kP_{n-k}P_k`.
+The recursion is `IsEigenfunction.taylor_recursion` (M05). Existence of the polynomials: strong recursion with `α_{n+1} = (2𝒞₁n(n+1)α_n+Lα_n+(π²/2)𝒞₁α_{n-2})/(n+1)`. `Q_n = ∑_{k≤n}(-1)^kP_{n-k}P_k`.

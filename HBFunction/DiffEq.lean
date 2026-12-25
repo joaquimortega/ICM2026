@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import HBFunction.Characterization
+public import HBFunction.LogDeriv
 public import HBFunction.Commutation
 
 /-!
@@ -62,7 +63,7 @@ theorem taylor_extremal (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) :
   sorry
 
 /-- The Taylor coefficients of `Φ` and `φ₁` are polynomials in `π`, `𝒞₁` and `L_τ(1)` with rational
-coefficients, which do not depend on anything else. -/
+coefficients. -/
 theorem exists_polynomial_taylor : ∃ P Q : ℕ → MvPolynomial (Fin 3) ℚ,
     ∀ (φ : ℂ → ℂ) (τ : ℕ → ℝ), IsExtremal 1 φ → IsZeroSeq φ τ → ∀ n,
       iteratedDeriv n (twistedProd τ) 0 / n.factorial =
