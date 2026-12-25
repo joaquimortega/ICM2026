@@ -26,3 +26,9 @@
 **8. Taylor coefficients.** Let `α_n = Φ^{(n)}(0)/n!`. (5.1) gives `a(n+1)α_{n+1} = (n(n+1)-ev)α_n + b²α_{n-2}` (`α_{-1}=α_{-2}=0`; prove it by taking `n` derivatives at 0, or from `HasSum` of the power series and uniqueness). `1/a = 2𝒞₁`. `α_0=1`, `α_1 = -ev/a = L`,
 `α_2 = (2+aL)L/(2a) = L²/2+2L𝒞₁`, `α_3 = ((6+aL)α_2+b²)/(3a)` = the printed value (check: `(6+aL)α_2/(3a) = (4𝒞₁+L/3)(L²/2+2L𝒞₁) = L³/6+8/3L²𝒞₁+8L𝒞₁²`, `b²/(3a) = π²𝒞₁/6`). For `φ`: Cauchy product of `Φ(z)` and `Φ(-z)`: `β_2 = 2α_2-α_1²`, `β_4 = 2α_4-2α_1α_3+α_2²`; or the recursion of 7.
 The recursion is `IsEigenfunction.taylor_recursion` (M05). Existence of the polynomials: strong recursion with `α_{n+1} = (2𝒞₁n(n+1)α_n+Lα_n+(π²/2)𝒞₁α_{n-2})/(n+1)`. `Q_n = ∑_{k≤n}(-1)^kP_{n-k}P_k`.
+
+## Implementation notes
+* Item 3: the limit of `Φ'/Φ` is proved once, for every admissible `t`, in the upper part of the strip `|Re z| ≤ 1` (`IsAdmissible.tendsto_logDeriv_twistedProd_strip`, module `LogDeriv`); the limit on the imaginary axis (`IsAdmissible.tendsto_logDeriv_twistedProd`) is a corollary.
+  There `|z - x| ≥ |x|/2` for real `x`, and the series of the differences is dominated by `const/(n+1)²`.
+* Item 3: the bounds on the circles are on the annuli `||z + 1/2| - (2N+1)| ≤ 1/4`, with `|cot| ≤ 2`.
+* `S' → 0` on the imaginary axis is Cauchy's estimate on discs of radius `1` with the strip limit.

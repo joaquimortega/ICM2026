@@ -101,54 +101,11 @@ private theorem mul_comp_neg_eq (ha : a ≠ 0) (hb : b ≠ 0) (hκ : κp ^ 2 - �
       z * exp (a / (2 * z)) * F z = κp * exp (-(I * b * z)) * F (I * a / (2 * b * z)) +
         κm * exp (I * b * z) * F (-(I * a / (2 * b * z)))) (z : ℂ) :
     f z * F (-z) = f (-z) * F z := by
-  set c := I * a / (2 * b) with hc
-  have hc0 : c ≠ 0 := div_ne_zero (mul_ne_zero I_ne_zero ha) (mul_ne_zero two_ne_zero hb)
-  have ea : ∀ w : ℂ, I * a / (2 * b * w) = c / w := fun w ↦ by rw [hc, div_div]
+  have hc0 : I * a / (2 * b) ≠ 0 :=
+    div_ne_zero (mul_ne_zero I_ne_zero ha) (mul_ne_zero two_ne_zero hb)
+  have ea : ∀ w : ℂ, I * a / (2 * b * w) = I * a / (2 * b) / w := fun w ↦ (div_div _ _ _).symm
   simp only [ea] at h1 h2
-  set Δ : ℂ → ℂ := fun z ↦ f z * F (-z) - f (-z) * F z with hΔ
-  have hΔd : Differentiable ℂ Δ := by fun_prop
-  have hinvol : ∀ z : ℂ, z ≠ 0 → z ^ 2 * Δ z = -c * Δ (c / z) := by
-    intro z hz
-    have A := h1 z hz
-    have B := h1 (-z) (neg_ne_zero.2 hz)
-    have C := h2 z hz
-    have D := h2 (-z) (neg_ne_zero.2 hz)
-    have n1 : c / -z = -(c / z) := div_neg c
-    have n2 : -(I * b * -z) = I * b * z := by ring
-    have n3 : I * b * -z = -(I * b * z) := by ring
-    have n4 : a / (2 * -z) = -(a / (2 * z)) := by rw [mul_neg, div_neg]
-    rw [n1, n2, n3, n4, neg_neg] at B D
-    have ee : exp (a / (2 * z)) * exp (-(a / (2 * z))) = 1 := by
-      rw [← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
-    have eb : exp (I * b * z) * exp (-(I * b * z)) = 1 := by
-      rw [← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
-    set X := exp (-(I * b * z))
-    set Y := exp (I * b * z)
-    set P := exp (a / (2 * z))
-    set Q := exp (-(a / (2 * z)))
-    set w := c / z
-    have H : (z * P * f z) * (-z * Q * F (-z)) - (-z * Q * f (-z)) * (z * P * F z) =
-        (κp ^ 2 - κm ^ 2) * (X * Y) * (f w * F (-w) - f (-w) * F w) := by
-      rw [A, B, C, D]
-      ring
-    rw [hκ, mul_comm X, eb] at H
-    simp only [hΔ]
-    linear_combination -H - z ^ 2 * (f z * F (-z) - f (-z) * F z) * ee
-  have hinv : Tendsto (fun z : ℂ ↦ c / z) (cocompact ℂ) (𝓝 0) := by
-    have h : Tendsto (fun z : ℂ ↦ z⁻¹) (cocompact ℂ) (𝓝 0) :=
-      tendsto_inv₀_cobounded.mono_left Metric.cobounded_eq_cocompact.ge
-    simpa [div_eq_mul_inv] using h.const_mul c
-  have ht : Tendsto Δ (cocompact ℂ) (𝓝 0) := by
-    have h : Tendsto (fun z : ℂ ↦ -c * Δ (c / z) * (c / z) ^ 2 / c ^ 2) (cocompact ℂ)
-        (𝓝 (-c * Δ 0 * 0 ^ 2 / c ^ 2)) :=
-      (((((hΔd.continuous.tendsto 0).comp hinv).const_mul _).mul (hinv.pow 2)).div_const _)
-    rw [zero_pow two_ne_zero, mul_zero, zero_div] at h
-    refine h.congr' ?_
-    filter_upwards [(isCompact_singleton (x := (0 : ℂ))).compl_mem_cocompact] with z hz
-    have hz0 : z ≠ 0 := hz
-    rw [← hinvol z hz0]
-    field_simp
-  exact sub_eq_zero.1 (hΔd.apply_eq_of_tendsto_cocompact z ht)
+  exact sub_eq_zero.1 (det_eq_zero hκ hc0 hf hF h1 (σ := 1) (fun w hw ↦ by rw [one_mul, h2 w hw]) z)
 
 /-- The quadratic identity, from the invariance under `𝓛_{a,b}`. -/
 private theorem quadratic_of_diffOp (hf : Differentiable ℂ f)

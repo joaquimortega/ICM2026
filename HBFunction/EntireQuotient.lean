@@ -5,14 +5,15 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import Mathlib
+public import Mathlib.Analysis.Complex.RemovableSingularity
 
 /-!
 # Quotients of entire functions
 
 If the zeros of an entire function `g` are simple and the entire function `f` vanishes at them, then
 `f = g M` with `M` entire. This is used for the differential equation of `Φ`, for the uniqueness in
-the functional equation, and for the condition that determines `𝒞₁`.
+the functional equation, and for the condition on the constants `κ_±`. The quotient is defined as
+`f' / g'` at the zeros of `g`; near a zero it is the quotient of the two difference quotients.
 -/
 
 @[expose] public section
@@ -26,7 +27,6 @@ namespace HBFunction
 theorem exists_entire_eq_mul {f g : ℂ → ℂ} (hf : Differentiable ℂ f)
     (hg : Differentiable ℂ g) (hs : ∀ z, g z = 0 → deriv g z ≠ 0) (h0 : ∀ z, g z = 0 → f z = 0) :
     ∃ M : ℂ → ℂ, Differentiable ℂ M ∧ ∀ z, f z = g z * M z := by
-  classical
   refine ⟨fun z ↦ if g z = 0 then deriv f z / deriv g z else f z / g z, fun ζ ↦ ?_, fun z ↦ ?_⟩
   swap
   · dsimp only

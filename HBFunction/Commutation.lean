@@ -11,6 +11,16 @@ public import HBFunction.EntireQuotient
 /-!
 # The operators `𝓛_{a,b}`: commutation and the functional equation of the eigenfunctions
 
+The operators `U_±` commute with `𝓛_{a,b}`. The eigenfunctions (entire solutions) have
+one-dimensional eigenspaces, satisfy a quadratic identity (a Wronskian) and a functional equation
+`z e^{a/(2z)} f(z) = κ₊ e^{-ibz} f(c/z) + κ₋ e^{ibz} f(-c/z)`, `c = ia/(2b)`, with
+`κ₊² - κ₋² = c`, and this equation determines them. Also the third order equation of
+`f(z) f(-z)`, and the invariance under dilations. Reference: Section 5 of the survey;
+Bondarenko, Ortega-Cerdà, Radchenko and Seip, *The Hörmander–Bernhardsson extremal function*,
+arXiv 2504.05205.
+
+Module document: `blueprint/M05_Commutation.md`.
+
 ## Implementation notes
 
 * `U₋` for `b` is `U₊` for `-b`, and `𝓛_{a,b}` depends on `b²` only.
@@ -139,21 +149,10 @@ theorem diffOp_opUMinus (ha : a ≠ 0) (hb : b ≠ 0) (hf : DifferentiableOn ℂ
   rw [e]
   exact diffOp_opUPlus ha (neg_ne_zero.2 hb) hf hz
 
-private theorem differentiable_deriv (hf : Differentiable ℂ f) : Differentiable ℂ (deriv f) :=
-  differentiableOn_univ.1 (hf.differentiableOn.deriv isOpen_univ)
-
-private theorem differentiable_iteratedDeriv (hf : Differentiable ℂ f) (n : ℕ) :
-    Differentiable ℂ (iteratedDeriv n f) := by
-  induction n with
-  | zero => simpa using hf
-  | succ n ih =>
-    rw [iteratedDeriv_succ]
-    exact differentiable_deriv ih
-
 private theorem hasDerivAt_iteratedDeriv (hf : Differentiable ℂ f) (n : ℕ) (z : ℂ) :
     HasDerivAt (iteratedDeriv n f) (iteratedDeriv (n + 1) f z) z := by
   rw [iteratedDeriv_succ]
-  exact (differentiable_iteratedDeriv hf n z).hasDerivAt
+  exact (hf.contDiff.differentiable_iteratedDeriv n (WithTop.coe_lt_top _) z).hasDerivAt
 
 /-- The equation of an eigenfunction, differentiated `n` times. -/
 private theorem IsEigenfunction.iterated (hf : IsEigenfunction a b ev f) (n : ℕ) : ∀ z : ℂ,
@@ -257,8 +256,8 @@ theorem IsEigenfunction.eq_mul (ha : a ≠ 0) (hf : IsEigenfunction a b ev f)
   have d2 : ∀ w, deriv (deriv h) w = f 0 * deriv (deriv g) w - g 0 * deriv (deriv f) w := by
     intro w
     rw [d1]
-    exact (((differentiable_deriv hg.1 w).hasDerivAt.const_mul _).sub
-      ((differentiable_deriv hf.1 w).hasDerivAt.const_mul _)).deriv
+    exact (((hg.1.deriv w).hasDerivAt.const_mul _).sub
+      ((hf.1.deriv w).hasDerivAt.const_mul _)).deriv
   have he : ∀ w, diffOp a b h w = ev * h w := by
     intro w
     have h1 := hf.2.2 w
@@ -284,8 +283,8 @@ theorem IsEigenfunction.quadratic (hf : IsEigenfunction a b ev f) (z : ℂ) :
     intro w
     have u := (hf.1 w).hasDerivAt
     have v := (hf.1 (-w)).hasDerivAt.comp w (hasDerivAt_neg w)
-    have u' := (differentiable_deriv hf.1 w).hasDerivAt
-    have v' := (differentiable_deriv hf.1 (-w)).hasDerivAt.comp w (hasDerivAt_neg w)
+    have u' := (hf.1.deriv w).hasDerivAt
+    have v' := (hf.1.deriv (-w)).hasDerivAt.comp w (hasDerivAt_neg w)
     refine (((hasDerivAt_pow 2 w).mul ((u'.mul v).add (v'.mul u))).sub
       ((u.mul v).const_mul a)).congr_deriv ?_
     have h1 := hf.2.2 w
@@ -305,6 +304,23 @@ private noncomputable def wr (a : ℂ) (u v : ℂ → ℂ) (z : ℂ) : ℂ :=
 /-- A solution of `𝓛_{a,b} u = ev u` in `ℂ ∖ {0}`. -/
 private def IsSol (a b ev : ℂ) (u : ℂ → ℂ) : Prop :=
   DifferentiableOn ℂ u {0}ᶜ ∧ ∀ z : ℂ, z ≠ 0 → diffOp a b u z = ev * u z
+
+private theorem tendsto_const_div_cocompact (c : ℂ) :
+    Tendsto (fun z : ℂ ↦ c / z) (cocompact ℂ) (𝓝 0) := by
+  have h : Tendsto (fun z : ℂ ↦ z⁻¹) (cocompact ℂ) (𝓝 0) :=
+    tendsto_inv₀_cobounded.mono_left Metric.cobounded_eq_cocompact.ge
+  simpa [div_eq_mul_inv] using h.const_mul c
+
+private theorem eventually_ne_zero_cocompact : ∀ᶠ z : ℂ in cocompact ℂ, z ≠ 0 :=
+  (isCompact_singleton (x := (0 : ℂ))).compl_mem_cocompact
+
+/-- A continuous function with `f 0 ≠ 0` does not vanish at some point `z ≠ 0`. -/
+private theorem exists_ne_zero_apply_ne_zero (hf : Continuous f) (h0 : f 0 ≠ 0) :
+    ∃ z : ℂ, z ≠ 0 ∧ f z ≠ 0 := by
+  have h : ∀ᶠ z in 𝓝[≠] (0 : ℂ), f z ≠ 0 :=
+    (hf.continuousAt.eventually_ne h0).filter_mono nhdsWithin_le_nhds
+  obtain ⟨z, hz1, hz2⟩ := (h.and self_mem_nhdsWithin).exists
+  exact ⟨z, hz2, hz1⟩
 
 private theorem isPreconnected_compl_zero : IsPreconnected ({0}ᶜ : Set ℂ) :=
   (isConnected_compl_singleton_of_one_lt_rank (by simp) 0).isPreconnected
@@ -407,6 +423,86 @@ private theorem wr_opU (ha : a ≠ 0) (hb : b ≠ 0) (hf : IsEigenfunction a b e
   rw [hc] at key
   linear_combination (-2 : ℂ) * key
 
+/-- The constants of a functional equation of `f` satisfy `κ₊² - κ₋² = i a / (2b)`: apply the
+equation at `z`, `c/z` and `-c/z`, `c = i a / (2b)`. -/
+private theorem kappa_sq_sub_sq (ha : a ≠ 0) (hb : b ≠ 0) (hf : IsEigenfunction a b ev f)
+    {κp κm : ℂ}
+    (hκ : ∀ z : ℂ, z ≠ 0 →
+      z * exp (a / (2 * z)) * f z = κp * exp (-(I * b * z)) * f (I * a / (2 * b * z)) +
+        κm * exp (I * b * z) * f (-(I * a / (2 * b * z)))) :
+    κp ^ 2 - κm ^ 2 = I * a / (2 * b) := by
+  have h0 := hf.apply_zero_ne_zero ha
+  set c := I * a / (2 * b) with hc
+  have hc0 : c ≠ 0 := div_ne_zero (mul_ne_zero I_ne_zero ha) (mul_ne_zero two_ne_zero hb)
+  obtain ⟨z, hz, hfz⟩ := exists_ne_zero_apply_ne_zero hf.1.continuous h0
+  have ea : ∀ w : ℂ, I * a / (2 * b * w) = c / w := fun w ↦ by rw [hc, div_div]
+  have hwz : c / (c / z) = z := by field_simp
+  have hwz' : c / -(c / z) = -z := by rw [div_neg, hwz]
+  have hib : I * b * (c / z) = -(a / (2 * z)) := by
+    rw [hc]
+    field_simp
+    rw [I_sq]
+  have haw : a / (2 * (c / z)) = -(I * b * z) := by
+    rw [hc]
+    field_simp
+    rw [I_sq]
+    ring
+  have E1 := hκ (c / z) (div_ne_zero hc0 hz)
+  have E2 := hκ (-(c / z)) (neg_ne_zero.2 (div_ne_zero hc0 hz))
+  have E := hκ z hz
+  simp only [ea] at E1 E2 E
+  have haw' : a / (2 * -(c / z)) = I * b * z := by
+    rw [mul_neg, div_neg, haw, neg_neg]
+  have hib1 : -(I * b * (c / z)) = a / (2 * z) := by rw [hib, neg_neg]
+  have hib2 : -(I * b * -(c / z)) = -(a / (2 * z)) := by rw [mul_neg, neg_neg, hib]
+  have hib3 : I * b * -(c / z) = a / (2 * z) := by rw [mul_neg, hib, neg_neg]
+  rw [haw, hwz, hib1, hib] at E1
+  rw [haw', hwz', hib2, hib3, neg_neg] at E2
+  have hne : exp (a / (2 * z)) * f z ≠ 0 := mul_ne_zero (exp_ne_zero _) hfz
+  refine mul_right_cancel₀ hne ?_
+  have hzz : c / z * z = c := div_mul_cancel₀ c hz
+  linear_combination (-(c / z)) * E - κp * E1 + κm * E2 + exp (a / (2 * z)) * f z * hzz
+
+/-- An eigenfunction does not satisfy a functional equation with only one term: the function
+`e^{-sz} f(z)` would tend to `0` at infinity, so it would vanish by Liouville. -/
+private theorem IsEigenfunction.not_functionalEq_single (ha : a ≠ 0)
+    (hf : IsEigenfunction a b ev f) {s κ : ℂ} (h : ∀ z : ℂ, z ≠ 0 →
+      z * exp (a / (2 * z)) * f z = κ * exp (s * z) * f (s * I * (I * a / (2 * b)) / b / z)) :
+    False := by
+  have h0 := hf.apply_zero_ne_zero ha
+  set c := I * a / (2 * b)
+  have hd : Differentiable ℂ (fun z ↦ exp (-(s * z)) * f z) := by
+    have := hf.1
+    fun_prop
+  have hinv : Tendsto (fun z : ℂ ↦ z⁻¹) (cocompact ℂ) (𝓝 0) := by
+    simpa using tendsto_const_div_cocompact 1
+  have ht : Tendsto (fun z ↦ exp (-(s * z)) * f z) (cocompact ℂ) (𝓝 0) := by
+    have h1 : Tendsto (fun z : ℂ ↦ z⁻¹ * (κ * exp (-(a / 2 * z⁻¹)) *
+        f (s * I * c / b * z⁻¹))) (cocompact ℂ)
+        (𝓝 (0 * (κ * exp (-(a / 2 * 0)) * f (s * I * c / b * 0)))) := by
+      refine hinv.mul ((tendsto_const_nhds.mul ?_).mul ?_)
+      · exact (hinv.const_mul (a / 2)).neg.cexp
+      · exact (hf.1.continuous.tendsto _).comp (hinv.const_mul _)
+    rw [zero_mul] at h1
+    refine h1.congr' ?_
+    filter_upwards [eventually_ne_zero_cocompact] with z hz
+    have e : exp (-(a / 2 * z⁻¹)) * exp (a / (2 * z)) = 1 := by
+      rw [← Complex.exp_add, ← Complex.exp_zero]
+      congr 1
+      ring
+    have e' : exp (-(s * z)) * exp (s * z) = 1 := by
+      rw [← Complex.exp_add, neg_add_cancel, Complex.exp_zero]
+    have h2 := h z hz
+    rw [← div_eq_mul_inv (s * I * c / b)]
+    have hz' : z⁻¹ * z = 1 := inv_mul_cancel₀ hz
+    linear_combination (-(z⁻¹ * exp (-(a / 2 * z⁻¹)) * exp (-(s * z)))) * h2 -
+      z⁻¹ * κ * exp (-(a / 2 * z⁻¹)) * f (s * I * c / b / z) * e' +
+      exp (-(s * z)) * f z * hz' +
+      z⁻¹ * z * exp (-(s * z)) * f z * e
+  have h4 := hd.apply_eq_of_tendsto_cocompact (c := 0) 0 ht
+  simp only [mul_zero, neg_zero, Complex.exp_zero, one_mul] at h4
+  exact h0 h4
+
 /-- **The functional equation of the eigenfunctions**, with the relation between the two
 constants. -/
 theorem IsEigenfunction.functionalEq (ha : a ≠ 0) (hb : b ≠ 0) (hf : IsEigenfunction a b ev f) :
@@ -415,7 +511,6 @@ theorem IsEigenfunction.functionalEq (ha : a ≠ 0) (hb : b ≠ 0) (hf : IsEigen
         κm * exp (I * b * z) * f (-(I * a / (2 * b * z))) := by
   have h0 := hf.apply_zero_ne_zero ha
   set c := I * a / (2 * b) with hc
-  have hc0 : c ≠ 0 := div_ne_zero (mul_ne_zero I_ne_zero ha) (mul_ne_zero two_ne_zero hb)
   set W := -(2 * I * b * f 0 ^ 2) with hW
   have hW0 : W ≠ 0 := neg_ne_zero.2 (mul_ne_zero (mul_ne_zero (mul_ne_zero two_ne_zero I_ne_zero)
     hb) (pow_ne_zero 2 h0))
@@ -453,90 +548,16 @@ theorem IsEigenfunction.functionalEq (ha : a ≠ 0) (hb : b ≠ 0) (hf : IsEigen
           hz'
     rw [← mul_div_cancel_right₀ (z * exp (a / (2 * z)) * f z) hW0, k]
     ring
-  set κp := -c2 / W
-  set κm := -c3 / W
-  have hrel : κp ^ 2 - κm ^ 2 = c := by
-    obtain ⟨z, hz, hfz⟩ : ∃ z : ℂ, z ≠ 0 ∧ f z ≠ 0 := by
-      have h1 : ∀ᶠ z in 𝓝[≠] (0 : ℂ), f z ≠ 0 :=
-        ((hf.1 0).continuousAt.eventually_ne h0).filter_mono nhdsWithin_le_nhds
-      obtain ⟨z, hz1, hz2⟩ := (h1.and self_mem_nhdsWithin).exists
-      exact ⟨z, hz2, hz1⟩
-    have ea : ∀ w : ℂ, I * a / (2 * b * w) = c / w := fun w ↦ by rw [hc, div_div]
-    have hwz : c / (c / z) = z := by field_simp
-    have hwz' : c / -(c / z) = -z := by rw [div_neg, hwz]
-    have hib : I * b * (c / z) = -(a / (2 * z)) := by
-      rw [hc]
-      field_simp
-      rw [I_sq]
-    have haw : a / (2 * (c / z)) = -(I * b * z) := by
-      rw [hc]
-      field_simp
-      rw [I_sq]
-      ring
-    have E1 := main (c / z) (div_ne_zero hc0 hz)
-    have E2 := main (-(c / z)) (neg_ne_zero.2 (div_ne_zero hc0 hz))
-    have E := main z hz
-    simp only [ea] at E1 E2 E
-    have haw' : a / (2 * -(c / z)) = I * b * z := by
-      rw [mul_neg, div_neg, haw, neg_neg]
-    have hib1 : -(I * b * (c / z)) = a / (2 * z) := by rw [hib, neg_neg]
-    have hib2 : -(I * b * -(c / z)) = -(a / (2 * z)) := by rw [mul_neg, neg_neg, hib]
-    have hib3 : I * b * -(c / z) = a / (2 * z) := by rw [mul_neg, hib, neg_neg]
-    rw [haw, hwz, hib1, hib] at E1
-    rw [haw', hwz', hib2, hib3, neg_neg] at E2
-    have hne : exp (a / (2 * z)) * f z ≠ 0 := mul_ne_zero (exp_ne_zero _) hfz
-    refine mul_right_cancel₀ hne ?_
-    have hzz : c / z * z = c := div_mul_cancel₀ c hz
-    linear_combination (-(c / z)) * E - κp * E1 + κm * E2 + exp (a / (2 * z)) * f z * hzz
-  have vanish : ∀ (s κ : ℂ), (∀ z : ℂ, z ≠ 0 →
-      z * exp (a / (2 * z)) * f z = κ * exp (s * z) * f (s * I * c / b / z)) → False := by
-    intro s κ h
-    have hd : Differentiable ℂ (fun z ↦ exp (-(s * z)) * f z) := by
-      have := hf.1
-      fun_prop
-    have hinv : Tendsto (fun z : ℂ ↦ z⁻¹) (cocompact ℂ) (𝓝 0) :=
-      tendsto_inv₀_cobounded.mono_left Metric.cobounded_eq_cocompact.ge
-    have ht : Tendsto (fun z ↦ exp (-(s * z)) * f z) (cocompact ℂ) (𝓝 0) := by
-      have h1 : Tendsto (fun z : ℂ ↦ z⁻¹ * (κ * exp (-(a / 2 * z⁻¹)) *
-          f (s * I * c / b * z⁻¹))) (cocompact ℂ)
-          (𝓝 (0 * (κ * exp (-(a / 2 * 0)) * f (s * I * c / b * 0)))) := by
-        refine hinv.mul ((tendsto_const_nhds.mul ?_).mul ?_)
-        · exact (hinv.const_mul (a / 2)).neg.cexp
-        · exact (hf.1.continuous.tendsto _).comp (hinv.const_mul _)
-      rw [zero_mul] at h1
-      refine h1.congr' ?_
-      have : ∀ᶠ z : ℂ in cocompact ℂ, z ≠ 0 := by
-        have := (isCompact_singleton (x := (0 : ℂ))).compl_mem_cocompact
-        exact this
-      filter_upwards [this] with z hz
-      have e : exp (-(a / 2 * z⁻¹)) * exp (a / (2 * z)) = 1 := by
-        rw [← Complex.exp_add, ← Complex.exp_zero]
-        congr 1
-        ring
-      have e' : exp (-(s * z)) * exp (s * z) = 1 := by
-        rw [← Complex.exp_add, neg_add_cancel, Complex.exp_zero]
-      have h2 := h z hz
-      rw [← div_eq_mul_inv (s * I * c / b)]
-      have hz' : z⁻¹ * z = 1 := inv_mul_cancel₀ hz
-      linear_combination (-(z⁻¹ * exp (-(a / 2 * z⁻¹)) * exp (-(s * z)))) * h2 -
-        z⁻¹ * κ * exp (-(a / 2 * z⁻¹)) * f (s * I * c / b / z) * e' +
-        exp (-(s * z)) * f z * hz' +
-        z⁻¹ * z * exp (-(s * z)) * f z * e
-    have h3 := hd.apply_eq_of_tendsto_cocompact (c := 0)
-    have h4 := h3 0 ht
-    simp only [mul_zero, neg_zero, Complex.exp_zero, one_mul] at h4
-    exact h0 h4
-  refine ⟨κp, κm, ?_, ?_, hrel, main⟩
-  · intro hk
-    refine vanish (I * b) κm fun z hz ↦ ?_
+  have h1 := kappa_sq_sub_sq ha hb hf main
+  refine ⟨-c2 / W, -c3 / W, fun hk ↦ ?_, fun hk ↦ ?_, h1, main⟩
+  · refine hf.not_functionalEq_single ha (s := I * b) (κ := -c3 / W) fun z hz ↦ ?_
     have e : I * b * I * c / b / z = -(I * a / (2 * b * z)) := by
       rw [hc]
       field_simp
       rw [I_sq]
     rw [main z hz, hk, e]
     ring
-  · intro hk
-    refine vanish (-(I * b)) κp fun z hz ↦ ?_
+  · refine hf.not_functionalEq_single ha (s := -(I * b)) (κ := -c2 / W) fun z hz ↦ ?_
     have e : -(I * b) * I * c / b / z = I * a / (2 * b * z) := by
       rw [hc]
       field_simp
@@ -545,7 +566,8 @@ theorem IsEigenfunction.functionalEq (ha : a ≠ 0) (hb : b ≠ 0) (hf : IsEigen
     rw [main z hz, hk, e, neg_mul (I * b)]
     ring
 
-private theorem kappa_aux (ha : a ≠ 0) (hb : b ≠ 0) (hf : IsEigenfunction a b ev f)
+/-- The constants of the functional equation are determined by the eigenfunction. -/
+theorem IsEigenfunction.kappa_unique (ha : a ≠ 0) (hb : b ≠ 0) (hf : IsEigenfunction a b ev f)
     {κp κm κp' κm' : ℂ} (h : ∀ z : ℂ, z ≠ 0 →
       κp * exp (-(I * b * z)) * f (I * a / (2 * b * z)) +
         κm * exp (I * b * z) * f (-(I * a / (2 * b * z))) =
@@ -588,6 +610,101 @@ private theorem kappa_aux (ha : a ≠ 0) (hb : b ≠ 0) (hf : IsEigenfunction a 
         opUPlus a b f 1 * lin')
     exact sub_eq_zero.1 ((mul_eq_zero.1 this).resolve_right hw)
 
+/-- The determinant `Δ(z) = f(z) F(-z) - f(-z) F(z)`, for `F` with the functional equation of `f`
+up to the factor `σ`, satisfies `z² Δ(z) = -σ c Δ(c/z)`, `c = i a / (2b)`. -/
+private theorem sq_mul_det_eq {κp κm σ c : ℂ} (hrel : κp ^ 2 - κm ^ 2 = c) {F : ℂ → ℂ}
+    (hκ : ∀ z : ℂ, z ≠ 0 → z * exp (a / (2 * z)) * f z =
+      κp * exp (-(I * b * z)) * f (c / z) + κm * exp (I * b * z) * f (-(c / z)))
+    (h : ∀ z : ℂ, z ≠ 0 → z * exp (a / (2 * z)) * F z =
+      σ * (κp * exp (-(I * b * z)) * F (c / z) + κm * exp (I * b * z) * F (-(c / z))))
+    {z : ℂ} (hz : z ≠ 0) : z ^ 2 * (f z * F (-z) - f (-z) * F z) =
+      -(σ * c) * (f (c / z) * F (-(c / z)) - f (-(c / z)) * F (c / z)) := by
+  have A := hκ z hz
+  have B := hκ (-z) (neg_ne_zero.2 hz)
+  have C := h z hz
+  have D := h (-z) (neg_ne_zero.2 hz)
+  have n1 : c / -z = -(c / z) := div_neg c
+  have n2 : -(I * b * -z) = I * b * z := by ring
+  have n3 : I * b * -z = -(I * b * z) := by ring
+  have n4 : a / (2 * -z) = -(a / (2 * z)) := by rw [mul_neg, div_neg]
+  rw [n1, n2, n3, n4, neg_neg] at B D
+  have ee : exp (a / (2 * z)) * exp (-(a / (2 * z))) = 1 := by
+    rw [← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
+  have eb : exp (I * b * z) * exp (-(I * b * z)) = 1 := by
+    rw [← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
+  set X := exp (-(I * b * z))
+  set Y := exp (I * b * z)
+  set P := exp (a / (2 * z))
+  set Q := exp (-(a / (2 * z)))
+  set w := c / z
+  have H : (z * P * f z) * (-z * Q * F (-z)) - (-z * Q * f (-z)) * (z * P * F z) =
+      σ * (κp ^ 2 - κm ^ 2) * (X * Y) * (f w * F (-w) - f (-w) * F w) := by
+    rw [A, B, C, D]
+    ring
+  rw [hrel, mul_comm X, eb] at H
+  linear_combination -H - z ^ 2 * (f z * F (-z) - f (-z) * F z) * ee
+
+/-- The determinant `Δ(z) = f(z) F(-z) - f(-z) F(z)` vanishes: it tends to `0` at infinity. -/
+theorem det_eq_zero {κp κm σ c : ℂ} (hrel : κp ^ 2 - κm ^ 2 = c) (hc0 : c ≠ 0)
+    (hf : Differentiable ℂ f) {F : ℂ → ℂ} (hF : Differentiable ℂ F)
+    (hκ : ∀ z : ℂ, z ≠ 0 → z * exp (a / (2 * z)) * f z =
+      κp * exp (-(I * b * z)) * f (c / z) + κm * exp (I * b * z) * f (-(c / z)))
+    (h : ∀ z : ℂ, z ≠ 0 → z * exp (a / (2 * z)) * F z =
+      σ * (κp * exp (-(I * b * z)) * F (c / z) + κm * exp (I * b * z) * F (-(c / z))))
+    (z : ℂ) : f z * F (-z) - f (-z) * F z = 0 := by
+  have hinv := tendsto_const_div_cocompact c
+  set Δ : ℂ → ℂ := fun z ↦ f z * F (-z) - f (-z) * F z with hΔ
+  have hΔd : Differentiable ℂ Δ := by fun_prop
+  have hΔ0 : Δ 0 = 0 := by simp [hΔ]
+  have ht : Tendsto Δ (cocompact ℂ) (𝓝 0) := by
+    have h1 : Tendsto (fun z : ℂ ↦ -(σ * c) * Δ (c / z) * (c / z) ^ 2 / c ^ 2) (cocompact ℂ)
+        (𝓝 (-(σ * c) * Δ 0 * 0 ^ 2 / c ^ 2)) :=
+      (((((hΔd.continuous.tendsto 0).comp hinv).const_mul _).mul (hinv.pow 2)).div_const _)
+    rw [hΔ0, mul_zero, zero_mul, zero_div] at h1
+    refine h1.congr' ?_
+    filter_upwards [eventually_ne_zero_cocompact] with z hz
+    have h2 : z ^ 2 * Δ z = -(σ * c) * Δ (c / z) := sq_mul_det_eq hrel hκ h hz
+    rw [← h2]
+    field_simp
+  exact hΔd.apply_eq_of_tendsto_cocompact z ht
+
+/-- If `F = G f` has the functional equation of `f` up to the factor `σ` and `G` is even, then
+`G(z) = σ G(c/z)`, so `G` is bounded and `G = σ G(0)`. -/
+private theorem eq_mul_apply_zero_of_even {κp κm σ c : ℂ}
+    (hf : Differentiable ℂ f) (h0 : f 0 ≠ 0) {G : ℂ → ℂ} (hG : Differentiable ℂ G)
+    (heven : ∀ z, G (-z) = G z)
+    (hκ : ∀ z : ℂ, z ≠ 0 → z * exp (a / (2 * z)) * f z =
+      κp * exp (-(I * b * z)) * f (c / z) + κm * exp (I * b * z) * f (-(c / z)))
+    (h : ∀ z : ℂ, z ≠ 0 → z * exp (a / (2 * z)) * (G z * f z) =
+      σ * (κp * exp (-(I * b * z)) * (G (c / z) * f (c / z)) +
+        κm * exp (I * b * z) * (G (-(c / z)) * f (-(c / z))))) (z : ℂ) : G z = σ * G 0 := by
+  have key : ∀ z : ℂ, z ≠ 0 → f z ≠ 0 → G z = σ * G (c / z) := by
+    intro z hz hfz
+    have A := hκ z hz
+    have B := h z hz
+    rw [heven] at B
+    have h1 : z * exp (a / (2 * z)) * f z * (G z - σ * G (c / z)) = 0 := by
+      linear_combination B - σ * G (c / z) * A
+    exact sub_eq_zero.1 ((mul_eq_zero.1 h1).resolve_left
+      (mul_ne_zero (mul_ne_zero hz (exp_ne_zero _)) hfz))
+  have hGa : AnalyticOnNhd ℂ G univ := fun z _ ↦ hG.analyticAt z
+  have heq : ∀ z : ℂ, z ≠ 0 → G z = σ * G (c / z) := by
+    intro z hz
+    have hd : DifferentiableOn ℂ (fun z ↦ σ * G (c / z)) {0}ᶜ := fun w hw ↦
+      ((hG _).comp w (hasDerivAt_const_div c hw).differentiableAt
+        |>.const_mul σ).differentiableWithinAt
+    obtain ⟨w, hw, hfw⟩ := exists_ne_zero_apply_ne_zero hf.continuous h0
+    refine (hGa.mono (subset_univ _)).eqOn_of_preconnected_of_eventuallyEq
+      (hd.analyticOnNhd isOpen_compl_singleton) isPreconnected_compl_zero (z₀ := w) hw ?_ hz
+    filter_upwards [isOpen_compl_singleton.mem_nhds hw, (hf w).continuousAt.eventually_ne hfw]
+      with u hu hfu
+    exact key u hu hfu
+  have ht : Tendsto G (cocompact ℂ) (𝓝 (σ * G 0)) := by
+    refine (((hG.continuous.tendsto 0).comp (tendsto_const_div_cocompact c)).const_mul σ).congr' ?_
+    filter_upwards [eventually_ne_zero_cocompact] with z hz
+    exact (heq z hz).symm
+  exact hG.apply_eq_of_tendsto_cocompact z ht
+
 /-- **The functional equation determines the eigenfunction**, up to a factor. The entire solutions
 of the equation with the constants `κ₊`, `κ₋` of `f` are the multiples of `f`, and the only entire
 solution with the constants `σκ₊`, `σκ₋`, `σ ≠ 1`, is zero. -/
@@ -601,64 +718,12 @@ theorem IsEigenfunction.eq_mul_of_functionalEq (ha : a ≠ 0) (hb : b ≠ 0)
         κm * exp (I * b * z) * F (-(I * a / (2 * b * z))))) :
     (∃ k : ℂ, ∀ z, F z = k * f z) ∧ (σ ≠ 1 → ∀ z, F z = 0) := by
   have h0 := hf.apply_zero_ne_zero ha
+  have hrel := kappa_sq_sub_sq ha hb hf hκ
   set c := I * a / (2 * b) with hc
   have hc0 : c ≠ 0 := div_ne_zero (mul_ne_zero I_ne_zero ha) (mul_ne_zero two_ne_zero hb)
   have ea : ∀ w : ℂ, I * a / (2 * b * w) = c / w := fun w ↦ by rw [hc, div_div]
-  have hrel : κp ^ 2 - κm ^ 2 = c := by
-    obtain ⟨p, m, -, -, h1, h2⟩ := hf.functionalEq ha hb
-    obtain ⟨e1, e2⟩ := kappa_aux ha hb hf (κp := κp) (κm := κm) (κp' := p) (κm' := m)
-      fun z hz ↦ (hκ z hz).symm.trans (h2 z hz)
-    rw [e1, e2, h1]
   simp only [ea] at hκ h
-  have hinv : Tendsto (fun z : ℂ ↦ c / z) (cocompact ℂ) (𝓝 0) := by
-    have h1 : Tendsto (fun z : ℂ ↦ z⁻¹) (cocompact ℂ) (𝓝 0) :=
-      tendsto_inv₀_cobounded.mono_left Metric.cobounded_eq_cocompact.ge
-    simpa [div_eq_mul_inv] using h1.const_mul c
-  have hne : ∀ᶠ z : ℂ in cocompact ℂ, z ≠ 0 :=
-    (isCompact_singleton (x := (0 : ℂ))).compl_mem_cocompact
-  set Δ : ℂ → ℂ := fun z ↦ f z * F (-z) - f (-z) * F z with hΔ
-  have hΔd : Differentiable ℂ Δ := by
-    have := hf.1
-    fun_prop
-  have hinvol : ∀ z : ℂ, z ≠ 0 → z ^ 2 * Δ z = -(σ * c) * Δ (c / z) := by
-    intro z hz
-    have A := hκ z hz
-    have B := hκ (-z) (neg_ne_zero.2 hz)
-    have C := h z hz
-    have D := h (-z) (neg_ne_zero.2 hz)
-    have n1 : c / -z = -(c / z) := div_neg c
-    have n2 : -(I * b * -z) = I * b * z := by ring
-    have n3 : I * b * -z = -(I * b * z) := by ring
-    have n4 : a / (2 * -z) = -(a / (2 * z)) := by rw [mul_neg, div_neg]
-    rw [n1, n2, n3, n4, neg_neg] at B D
-    have ee : exp (a / (2 * z)) * exp (-(a / (2 * z))) = 1 := by
-      rw [← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
-    have eb : exp (I * b * z) * exp (-(I * b * z)) = 1 := by
-      rw [← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
-    set X := exp (-(I * b * z))
-    set Y := exp (I * b * z)
-    set P := exp (a / (2 * z))
-    set Q := exp (-(a / (2 * z)))
-    set w := c / z
-    have H : (z * P * f z) * (-z * Q * F (-z)) - (-z * Q * f (-z)) * (z * P * F z) =
-        σ * (κp ^ 2 - κm ^ 2) * (X * Y) * (f w * F (-w) - f (-w) * F w) := by
-      rw [A, B, C, D]
-      ring
-    rw [hrel, mul_comm X, eb] at H
-    simp only [hΔ]
-    linear_combination -H - z ^ 2 * (f z * F (-z) - f (-z) * F z) * ee
-  have hΔ0 : Δ 0 = 0 := by simp [hΔ]
-  have hΔz : ∀ z, Δ z = 0 := by
-    have ht : Tendsto Δ (cocompact ℂ) (𝓝 0) := by
-      have h1 : Tendsto (fun z : ℂ ↦ -(σ * c) * Δ (c / z) * (c / z) ^ 2 / c ^ 2) (cocompact ℂ)
-          (𝓝 (-(σ * c) * Δ 0 * 0 ^ 2 / c ^ 2)) :=
-        (((((hΔd.continuous.tendsto 0).comp hinv).const_mul _).mul (hinv.pow 2)).div_const _)
-      rw [hΔ0, mul_zero, zero_mul, zero_div] at h1
-      refine h1.congr' ?_
-      filter_upwards [hne] with z hz
-      rw [← hinvol z hz]
-      field_simp
-    exact fun z ↦ hΔd.apply_eq_of_tendsto_cocompact z ht
+  have hΔz := det_eq_zero hrel hc0 hf.1 hF hκ h
   have hzero : ∀ ζ, f ζ = 0 → F ζ = 0 ∧ deriv f ζ ≠ 0 := by
     intro ζ hζ
     have q := hf.quadratic ζ
@@ -670,13 +735,13 @@ theorem IsEigenfunction.eq_mul_of_functionalEq (ha : a ≠ 0) (hb : b ≠ 0)
     have h1 := right_ne_zero_of_mul hq
     refine ⟨?_, left_ne_zero_of_mul h1⟩
     have h2 := hΔz ζ
-    simp only [hΔ, hζ, zero_mul, zero_sub, neg_eq_zero] at h2
+    simp only [hζ, zero_mul, zero_sub, neg_eq_zero] at h2
     exact (mul_eq_zero.1 h2).resolve_left (right_ne_zero_of_mul h1)
   obtain ⟨G, hGd, hFG'⟩ := exists_entire_eq_mul hF hf.1 (fun ζ hζ ↦ (hzero ζ hζ).2)
     fun ζ hζ ↦ (hzero ζ hζ).1
   have hFG : ∀ z, F z = G z * f z := fun z ↦ (hFG' z).trans (mul_comm _ _)
-  have hGa : AnalyticOnNhd ℂ G univ := fun z _ ↦ hGd.analyticAt z
   have heven : ∀ z, G (-z) = G z := by
+    have hGa : AnalyticOnNhd ℂ G univ := fun z _ ↦ hGd.analyticAt z
     have hGn : AnalyticOnNhd ℂ (fun z ↦ G (-z)) univ := fun z _ ↦
       (hGd.comp differentiable_neg).analyticAt z
     refine fun z ↦ congrFun (hGn.eq_of_eventuallyEq hGa (z₀ := 0) ?_) z
@@ -685,40 +750,12 @@ theorem IsEigenfunction.eq_mul_of_functionalEq (ha : a ≠ 0) (hb : b ≠ 0)
       (hf.1.comp differentiable_neg 0).continuousAt.eventually_ne (by simpa using h0)
     filter_upwards [h1, h2] with z hz1 hz2
     have h3 := hΔz z
-    simp only [hΔ] at h3
     rw [hFG, hFG z] at h3
     have h4 : f z * f (-z) * (G (-z) - G z) = 0 := by linear_combination h3
     exact sub_eq_zero.1 ((mul_eq_zero.1 h4).resolve_left (mul_ne_zero hz1 hz2))
-  have heq : ∀ z : ℂ, z ≠ 0 → G z = σ * G (c / z) := by
-    have key : ∀ z : ℂ, z ≠ 0 → f z ≠ 0 → G z = σ * G (c / z) := by
-      intro z hz hfz
-      have A := hκ z hz
-      have B := h z hz
-      rw [hFG z, hFG (c / z), hFG (-(c / z)), heven] at B
-      have h1 : z * exp (a / (2 * z)) * f z * (G z - σ * G (c / z)) = 0 := by
-        linear_combination B - σ * G (c / z) * A
-      exact sub_eq_zero.1 ((mul_eq_zero.1 h1).resolve_left
-        (mul_ne_zero (mul_ne_zero hz (exp_ne_zero _)) hfz))
-    intro z hz
-    have hd : DifferentiableOn ℂ (fun z ↦ σ * G (c / z)) {0}ᶜ := fun w hw ↦
-      ((hGd _).comp w (hasDerivAt_const_div c hw).differentiableAt
-        |>.const_mul σ).differentiableWithinAt
-    obtain ⟨w, hw, hfw⟩ : ∃ w : ℂ, w ≠ 0 ∧ f w ≠ 0 := by
-      have h1 : ∀ᶠ z in 𝓝[≠] (0 : ℂ), f z ≠ 0 :=
-        ((hf.1 0).continuousAt.eventually_ne h0).filter_mono nhdsWithin_le_nhds
-      obtain ⟨z, hz1, hz2⟩ := (h1.and self_mem_nhdsWithin).exists
-      exact ⟨z, hz2, hz1⟩
-    refine (hGa.mono (subset_univ _)).eqOn_of_preconnected_of_eventuallyEq
-      (hd.analyticOnNhd isOpen_compl_singleton) isPreconnected_compl_zero (z₀ := w) hw ?_ hz
-    filter_upwards [isOpen_compl_singleton.mem_nhds hw, (hf.1 w).continuousAt.eventually_ne hfw]
-      with u hu hfu
-    exact key u hu hfu
-  have hconst : ∀ z, G z = σ * G 0 := by
-    have ht : Tendsto G (cocompact ℂ) (𝓝 (σ * G 0)) := by
-      refine (((hGd.continuous.tendsto 0).comp hinv).const_mul σ).congr' ?_
-      filter_upwards [hne] with z hz
-      exact (heq z hz).symm
-    exact fun z ↦ hGd.apply_eq_of_tendsto_cocompact z ht
+  have hconst : ∀ z, G z = σ * G 0 :=
+    eq_mul_apply_zero_of_even hf.1 h0 hGd heven hκ fun z hz ↦ by
+      simpa only [hFG] using h z hz
   refine ⟨⟨G 0, fun z ↦ ?_⟩, fun hs z ↦ ?_⟩
   · rw [hFG, hconst z, ← hconst 0]
   · have h1 := hconst 0
@@ -734,9 +771,9 @@ theorem IsEigenfunction.thirdOrder (hf : IsEigenfunction a b ev f) {z : ℂ} (hz
       (8 * b ^ 2 / z - 4 * ev / z ^ 3) * (f z * f (-z)) = 0 := by
   have d1 : ∀ w, HasDerivAt f (deriv f w) w := fun w ↦ (hf.1 w).hasDerivAt
   have d2 : ∀ w, HasDerivAt (deriv f) (deriv (deriv f) w) w := fun w ↦
-    (differentiable_deriv hf.1 w).hasDerivAt
+    (hf.1.deriv w).hasDerivAt
   have d3 : ∀ w, HasDerivAt (deriv (deriv f)) (deriv (deriv (deriv f)) w) w := fun w ↦
-    (differentiable_deriv (differentiable_deriv hf.1) w).hasDerivAt
+    (hf.1.deriv.deriv w).hasDerivAt
   have n0 : ∀ {g g' : ℂ → ℂ}, (∀ w, HasDerivAt g (g' w) w) → ∀ w,
       HasDerivAt (fun w ↦ g (-w)) (-g' (-w)) w := by
     intro g g' h w
@@ -790,15 +827,6 @@ theorem IsEigenfunction.thirdOrder (hf : IsEigenfunction a b ev f) {z : ℂ} (hz
   linear_combination (z ^ 2 * f (-z)) * E' z - (z ^ 2 * f z) * E' (-z) +
     (-3 * z ^ 2 * deriv f (-z) + (2 * z + a) * f (-z)) * E z +
     (3 * z ^ 2 * deriv f z + (2 * z - a) * f z) * E (-z)
-
-/-- The constants of the functional equation are determined by the eigenfunction. -/
-theorem IsEigenfunction.kappa_unique (ha : a ≠ 0) (hb : b ≠ 0) (hf : IsEigenfunction a b ev f)
-    {κp κm κp' κm' : ℂ} (h : ∀ z : ℂ, z ≠ 0 →
-      κp * exp (-(I * b * z)) * f (I * a / (2 * b * z)) +
-        κm * exp (I * b * z) * f (-(I * a / (2 * b * z))) =
-      κp' * exp (-(I * b * z)) * f (I * a / (2 * b * z)) +
-        κm' * exp (I * b * z) * f (-(I * a / (2 * b * z)))) : κp = κp' ∧ κm = κm' := by
-  exact kappa_aux ha hb hf h
 
 /-- The operator `𝓛_{a,b}` is conjugate to `𝓛_{a/k,kb}`, `k ≠ 0`. -/
 theorem IsEigenfunction.comp_mul {k : ℂ} (hk : k ≠ 0) (hf : IsEigenfunction a b ev f) :

@@ -13,11 +13,23 @@ public import HBFunction.EntireQuotient
 /-!
 # The differential equations of `Φ` and `φ₁`, and the Taylor coefficients
 
+Let `τ` be the positive zeros of the extremal function `φ₁` and `Φ` the product of
+`HBFunction/TwistedProduct.lean`. The file proves that `Φ` solves the differential equation
+`SolvesDiffEq` and is its only entire solution up to a factor, the third order equation of `φ₁`,
+and that the Taylor coefficients of `Φ` and `φ₁` are polynomials in `π`, `𝒞₁` and `L_τ(1)`.
+Reference: Theorem 5.1 and Corollary 5.5 of the survey; Bondarenko, Ortega-Cerdà, Radchenko and
+Seip, *The Hörmander–Bernhardsson extremal function*, arXiv 2504.05205.
+
+For the equation: `𝓛Φ` vanishes at the zeros of `zΦ(z)`, so `𝓛Φ = zΦM` with `M` entire; `M` is
+`O(|z|)` on the circles `|z + 1/2| = 2N + 1`, hence constant; and the constant is `0`.
+
+Module document: `blueprint/M04_DiffEq.md`.
+
 ## Implementation notes
 
 The limit `S' → 0` of `S = Φ'/Φ` on the imaginary axis needs the limit of `S` uniformly near the
-axis. So the limit of `S` is proved here in the upper part of the strip `|Re z| ≤ 1`
-(`tendsto_logDeriv_strip`), and Cauchy's estimate on discs of radius `1` gives the one of `S'`.
+axis. So it uses the limit of `S` in the upper part of the strip `|Re z| ≤ 1`
+(`IsAdmissible.tendsto_logDeriv_twistedProd_strip`), and Cauchy's estimate on discs of radius `1`.
 -/
 
 @[expose] public section
@@ -95,40 +107,21 @@ private theorem le_norm_sub_node (n N : ℕ) {z : ℂ} (hz : |‖z + 1 / 2‖ - 
   refine ⟨?_, h6⟩
   rcases le_total |(n : ℝ) - 2 * N| 2 with _ | _ <;> linarith
 
-/-- The cotangent is bounded on the annuli around the circles `|w| = 2N + 1`. -/
-private theorem norm_cot_le {N : ℕ} (hN : 1 ≤ N) {w : ℂ} (hw : |‖w‖ - (2 * N + 1)| ≤ 1 / 4) :
-    ‖cot (Real.pi * (w / 2))‖ ≤ 2 := by
-  set x : ℂ := Real.pi * (w / 2) with hx
-  set u : ℂ := exp (2 * I * x) with hu
-  have hcot : cot x = I * (u + 1) / (u - 1) := by
-    rw [cot_eq_cos_div_sin, cos, sin, hu]
-    have h1 : exp (2 * I * x) = exp (x * I) * exp (x * I) := by
-      rw [← Complex.exp_add]
-      congr 1
-      ring
-    have h2 : exp (-x * I) = (exp (x * I))⁻¹ := by
-      rw [← Complex.exp_neg, neg_mul]
-    rw [h1, h2]
-    have h3 := Complex.exp_ne_zero (x * I)
-    generalize exp (x * I) = q at h3 ⊢
-    have h4 : (q⁻¹ - q) * I / 2 = -((q * q - 1) * I) / (2 * q) := by
-      field_simp
-      ring
-    have h5 : (q + q⁻¹) / 2 = (q * q + 1) / (2 * q) := by
-      field_simp
-    rw [h4, h5, div_div_div_cancel_right₀ (mul_ne_zero two_ne_zero h3), div_neg,
-      ← div_div, div_right_comm, div_I]
-    ring
+/-- The modulus of the cotangent in terms of `u = e^{2ix}`. -/
+private theorem norm_cot_eq (x : ℂ) : ‖cot x‖ = ‖exp (2 * I * x) + 1‖ / ‖exp (2 * I * x) - 1‖ := by
+  rw [cot_eq_exp_ratio, norm_div, norm_mul, norm_I, one_mul, norm_sub_rev (1 : ℂ)]
+
+/-- Away from the real axis, `|u + 1| ≤ 2 |u - 1|` for `u = e^{iπw}`. -/
+private theorem norm_add_one_le_of_half_le_abs_im {w : ℂ} (him : 1 / 2 ≤ |w.im|) :
+    ‖exp (2 * I * (Real.pi * (w / 2))) + 1‖ ≤
+      2 * ‖exp (2 * I * (Real.pi * (w / 2))) - 1‖ := by
+  set u : ℂ := exp (2 * I * (Real.pi * (w / 2))) with hu
   have hnu : ‖u‖ = Real.exp (-(Real.pi * w.im)) := by
-    rw [hu, Complex.norm_exp, hx]
+    rw [hu, Complex.norm_exp]
     congr 1
     simp
     ring
-  rw [hcot, norm_div, norm_mul, norm_I, one_mul]
   have hpi := Real.pi_gt_three
-  have key : ‖u + 1‖ ≤ 2 * ‖u - 1‖ → ‖u + 1‖ / ‖u - 1‖ ≤ 2 := fun h ↦
-    div_le_of_le_mul₀ (norm_nonneg _) zero_le_two h
-  apply key
   have ha : ‖u + 1‖ ≤ ‖u‖ + 1 := by simpa using norm_add_le u 1
   have hb : 1 - ‖u‖ ≤ ‖u - 1‖ := by
     rw [norm_sub_rev]
@@ -141,96 +134,75 @@ private theorem norm_cot_le {N : ℕ} (hN : 1 ≤ N) {w : ℂ} (hw : |‖w‖ - 
     have h3 : (3 / 2 : ℝ) ^ 2 ≤ (Real.pi / 2) ^ 2 := pow_le_pow_left₀ (by norm_num) h2 2
     have h4 : (3 / 2 : ℝ) ^ 3 ≤ (Real.pi / 2) ^ 3 := pow_le_pow_left₀ (by norm_num) h2 3
     linarith
-  rcases le_or_gt (1 / 2) |w.im| with him | him
-  · rcases le_abs'.1 him with h | h
-    · have h4 : 4 ≤ ‖u‖ := by
-        rw [hnu]
-        exact he.trans (Real.exp_le_exp.2 (by nlinarith))
-      linarith
-    · have h4 : ‖u‖ ≤ 1 / 4 := by
-        rw [hnu]
-        have h5 : Real.exp (-(Real.pi * w.im)) ≤ (Real.exp (Real.pi / 2))⁻¹ := by
-          rw [← Real.exp_neg]
-          exact Real.exp_le_exp.2 (by nlinarith)
-        refine h5.trans ?_
-        rw [one_div]
-        exact inv_anti₀ four_pos he
-      linarith
-  · have hN' : (1 : ℝ) ≤ N := by exact_mod_cast hN
-    have hw' := abs_le.1 hw
-    have hsq : ‖w‖ ^ 2 = w.re ^ 2 + w.im ^ 2 := by
-      rw [Complex.sq_norm, normSq_apply]
-      ring
-    have him2 : w.im ^ 2 ≤ 1 / 4 := by
-      have := abs_lt.1 him
-      nlinarith
-    have hre1 : |w.re| ≤ ‖w‖ := abs_re_le_norm w
-    have hre2 : ‖w‖ - 1 / 10 ≤ |w.re| := by
-      have h0 : (0 : ℝ) ≤ ‖w‖ - 1 / 10 := by linarith
-      refine abs_le_abs_of_nonneg h0 le_rfl |>.trans' (le_abs_self _) |> fun _ ↦ ?_
-      have h1 : (‖w‖ - 1 / 10) ^ 2 ≤ |w.re| ^ 2 := by
-        rw [sq_abs]
-        nlinarith
-      exact le_of_sq_le_sq h1 (abs_nonneg _)
-    set d : ℝ := |w.re| - (2 * N + 1) with hd
-    have hd' : |d| ≤ 1 / 2 := abs_le.2 ⟨by linarith, by linarith⟩
-    have hcos : Real.cos (Real.pi * w.re) ≤ 0 := by
-      have h1 : Real.cos (Real.pi * w.re) = Real.cos (Real.pi * |w.re|) := by
-        rw [← Real.cos_abs, abs_mul, abs_of_pos Real.pi_pos]
-      have h2 : Real.pi * |w.re| = (Real.pi * d + Real.pi) + N * (2 * Real.pi) := by
-        rw [hd]
-        ring
-      rw [h1, h2, Real.cos_add_nat_mul_two_pi, Real.cos_add_pi, neg_nonpos]
-      obtain ⟨_, _⟩ := abs_le.1 hd'
-      exact Real.cos_nonneg_of_mem_Icc ⟨by nlinarith, by nlinarith⟩
-    have hure : u.re ≤ 0 := by
-      have h1 : u.re = ‖u‖ * Real.cos (Real.pi * w.re) := by
-        rw [hnu, hu, Complex.exp_re, hx]
-        congr 2
-        · simp
-          ring
-        · simp
-          ring
-      rw [h1]
-      exact mul_nonpos_of_nonneg_of_nonpos (norm_nonneg _) hcos
-    have h1 : ‖u + 1‖ ≤ ‖u - 1‖ := by
-      rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm,
-        normSq_apply, normSq_apply]
-      simp only [add_re, one_re, add_im, one_im, add_zero, sub_re, sub_im, sub_zero]
-      nlinarith
-    linarith [norm_nonneg (u - 1)]
+  rcases le_abs'.1 him with h | h
+  · have h4 : 4 ≤ ‖u‖ := by
+      rw [hnu]
+      exact he.trans (Real.exp_le_exp.2 (by nlinarith))
+    linarith
+  · have h4 : ‖u‖ ≤ 1 / 4 := by
+      rw [hnu]
+      have h5 : Real.exp (-(Real.pi * w.im)) ≤ (Real.exp (Real.pi / 2))⁻¹ := by
+        rw [← Real.exp_neg]
+        exact Real.exp_le_exp.2 (by nlinarith)
+      refine h5.trans ?_
+      rw [one_div]
+      exact inv_anti₀ four_pos he
+    linarith
 
-/-- The logarithmic derivative of `Φ` as a cotangent plus an absolutely convergent series. -/
-private theorem logDeriv_eq_cot_add (ht : IsAdmissible τ)
-    {z : ℂ} (hz : twistedProd τ z ≠ 0) (hz' : (z + 1 / 2) / 2 ∈ Complex.integerComplement)
-    (hs : Summable fun n ↦ ‖1 / (z - (-1) ^ n * τ n) - 1 / (z - (-1) ^ n * node n)‖) :
-    deriv (twistedProd τ) z / twistedProd τ z =
-      Real.pi / 2 * cot (Real.pi * ((z + 1 / 2) / 2)) - 1 / (z + 1 / 2) +
-        ∑' n, (1 / (z - (-1) ^ n * τ n) - 1 / (z - (-1) ^ n * node n)) := by
-  have h := (ht.hasSum_logDeriv_twistedProd hz).sub (hasSum_inv_sub_node hz')
-  have h' := hs.of_norm.hasSum.tendsto_sum_nat
-  rw [HasSum, conditional_filter_eq_map_range, tendsto_map'_iff] at h
-  have := tendsto_nhds_unique h h'
-  rw [← this]
-  ring
-
-private theorem norm_term_le {z x y : ℂ} {δ A B : ℝ} (hxy : ‖x - y‖ ≤ δ) (hA : 0 < A)
-    (hB : 0 < B) (hx : A ≤ ‖z - x‖) (hy : B ≤ ‖z - y‖) :
-    ‖1 / (z - x) - 1 / (z - y)‖ ≤ δ / (A * B) := by
-  have h1 : z - x ≠ 0 := norm_pos_iff.1 (hA.trans_le hx)
-  have h2 : z - y ≠ 0 := norm_pos_iff.1 (hB.trans_le hy)
-  have h3 : 1 / (z - x) - 1 / (z - y) = (x - y) / ((z - x) * (z - y)) := by
-    rw [div_sub_div _ _ h1 h2]
+/-- Near the real axis and on the circles `|w| = 2N + 1` the real part of `u = e^{iπw}` is not
+positive, so `|u + 1| ≤ |u - 1|`. -/
+private theorem norm_add_one_le_of_abs_im_lt {N : ℕ} (hN : 1 ≤ N) {w : ℂ}
+    (hw : |‖w‖ - (2 * N + 1)| ≤ 1 / 4) (him : |w.im| < 1 / 2) :
+    ‖exp (2 * I * (Real.pi * (w / 2))) + 1‖ ≤ ‖exp (2 * I * (Real.pi * (w / 2))) - 1‖ := by
+  set u : ℂ := exp (2 * I * (Real.pi * (w / 2))) with hu
+  have hN' : (1 : ℝ) ≤ N := by exact_mod_cast hN
+  have hw' := abs_le.1 hw
+  have hsq : ‖w‖ ^ 2 = w.re ^ 2 + w.im ^ 2 := by
+    rw [Complex.sq_norm, normSq_apply]
     ring
-  rw [h3, norm_div, norm_mul]
-  exact div_le_div₀ ((norm_nonneg _).trans hxy) hxy (mul_pos hA hB)
-    (mul_le_mul hx hy hB.le (norm_nonneg _))
+  have him2 : w.im ^ 2 ≤ 1 / 4 := by
+    have := abs_lt.1 him
+    nlinarith
+  have hre1 : |w.re| ≤ ‖w‖ := abs_re_le_norm w
+  have hre2 : ‖w‖ - 1 / 10 ≤ |w.re| := by
+    have h1 : (‖w‖ - 1 / 10) ^ 2 ≤ |w.re| ^ 2 := by
+      rw [sq_abs]
+      nlinarith
+    exact le_of_sq_le_sq h1 (abs_nonneg _)
+  set d : ℝ := |w.re| - (2 * N + 1) with hd
+  have hd' : |d| ≤ 1 / 2 := abs_le.2 ⟨by linarith, by linarith⟩
+  have hcos : Real.cos (Real.pi * w.re) ≤ 0 := by
+    have h1 : Real.cos (Real.pi * w.re) = Real.cos (Real.pi * |w.re|) := by
+      rw [← Real.cos_abs, abs_mul, abs_of_pos Real.pi_pos]
+    have h2 : Real.pi * |w.re| = (Real.pi * d + Real.pi) + N * (2 * Real.pi) := by
+      rw [hd]
+      ring
+    rw [h1, h2, Real.cos_add_nat_mul_two_pi, Real.cos_add_pi, neg_nonpos]
+    obtain ⟨_, _⟩ := abs_le.1 hd'
+    have hpi := Real.pi_pos
+    exact Real.cos_nonneg_of_mem_Icc ⟨by nlinarith, by nlinarith⟩
+  have hure : u.re ≤ 0 := by
+    have h1 : u.re = ‖u‖ * Real.cos (Real.pi * w.re) := by
+      rw [hu, Complex.norm_exp, Complex.exp_re]
+      congr 2
+      simp
+      ring
+    rw [h1]
+    exact mul_nonpos_of_nonneg_of_nonpos (norm_nonneg _) hcos
+  rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm,
+    normSq_apply, normSq_apply]
+  simp only [add_re, one_re, add_im, one_im, add_zero, sub_re, sub_im, sub_zero]
+  nlinarith
 
-private theorem norm_zero_sub_node_le (hd : ∀ n, |node n - τ n| ≤ 0.13) (n : ℕ) :
-    ‖(-1 : ℂ) ^ n * τ n - (-1) ^ n * node n‖ ≤ 0.13 := by
-  rw [← mul_sub, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul, ← ofReal_sub,
-    Complex.norm_real, Real.norm_eq_abs, abs_sub_comm]
-  exact hd n
+/-- The cotangent is bounded on the annuli around the circles `|w| = 2N + 1`. -/
+private theorem norm_cot_le {N : ℕ} (hN : 1 ≤ N) {w : ℂ} (hw : |‖w‖ - (2 * N + 1)| ≤ 1 / 4) :
+    ‖cot (Real.pi * (w / 2))‖ ≤ 2 := by
+  rw [norm_cot_eq]
+  refine div_le_of_le_mul₀ (norm_nonneg _) zero_le_two ?_
+  rcases le_or_gt (1 / 2) |w.im| with him | him
+  · exact norm_add_one_le_of_half_le_abs_im him
+  · refine (norm_add_one_le_of_abs_im_lt hN hw him).trans ?_
+    exact le_mul_of_one_le_left (norm_nonneg _) one_le_two
 
 /-- The logarithmic derivative of `Φ` is bounded on the annuli around `|z + 1/2| = 2N + 1`. -/
 private theorem exists_logDeriv_le (ht : IsAdmissible τ) (hd : ∀ n, |node n - τ n| ≤ 0.13) :
@@ -238,17 +210,14 @@ private theorem exists_logDeriv_le (ht : IsAdmissible τ) (hd : ∀ n, |node n -
       twistedProd τ z ≠ 0 ∧ ‖deriv (twistedProd τ) z / twistedProd τ z‖ ≤ K := by
   set g : ℤ → ℝ := fun k ↦ 1 / (|(k : ℝ)| + 1) ^ 2 with hg
   have hgs : Summable g := by
-    have h : Summable fun n : ℕ ↦ 1 / ((n : ℝ) + 1) ^ 2 := by
-      have := (summable_nat_add_iff 1).2 (Real.summable_one_div_nat_pow.2 one_lt_two)
-      simpa using this
-    refine Summable.of_nat_of_neg ?_ ?_ <;> simpa [hg] using h
+    refine Summable.of_nat_of_neg ?_ ?_ <;> simpa [hg] using summable_one_div_nat_add_one_sq
   refine ⟨Real.pi / 2 * 2 + 1 + 5 * ∑' k, g k, fun N hN z hz ↦ ?_⟩
   have hN' : (1 : ℝ) ≤ N := by exact_mod_cast hN
   have hv := fun n ↦ le_norm_sub_node n N hz
   have hzn : ∀ n : ℕ, ‖z - (-1) ^ n * node n‖ / 2 ≤ ‖z - (-1) ^ n * τ n‖ := by
     intro n
     have h1 := norm_sub_le_norm_sub_add_norm_sub z ((-1) ^ n * τ n) ((-1) ^ n * node n)
-    have h2 := norm_zero_sub_node_le hd n
+    have h2 := (norm_neg_one_pow_mul_sub_node τ n).trans_le (hd n)
     linarith [(hv n).2]
   have hΦ : twistedProd τ z ≠ 0 := by
     rw [Ne, ht.twistedProd_eq_zero_iff]
@@ -278,7 +247,8 @@ private theorem exists_logDeriv_le (ht : IsAdmissible τ) (hd : ∀ n, |node n -
     have h3 : g ((n : ℤ) - (2 * N : ℕ)) = 1 / D ^ 2 := by
       simp [hg, hD]
     rw [h3]
-    refine (norm_term_le (A := D / 8) (B := D / 4) (norm_zero_sub_node_le hd n) (by positivity)
+    refine (norm_one_div_sub_sub_one_div_sub_le (A := D / 8) (B := D / 4)
+      ((norm_neg_one_pow_mul_sub_node τ n).trans_le (hd n)) (by positivity)
       (by positivity) (by linarith [hzn n]) h1).trans (le_of_eq_of_le
       (b := (4.16 : ℝ) * (1 / D ^ 2)) ?_ ?_)
     · field_simp
@@ -295,137 +265,13 @@ private theorem exists_logDeriv_le (ht : IsAdmissible τ) (hd : ∀ n, |node n -
     rw [tsum_mul_left]
     refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
     exact tsum_comp_le_tsum_of_inj hgs (fun _ ↦ by positivity) hinj
-  rw [logDeriv_eq_cot_add ht hΦ hz' hs]
+  rw [ht.logDeriv_twistedProd_eq_cot_add hΦ hz' hs]
   refine (norm_add_le _ _).trans (add_le_add ((norm_sub_le _ _).trans (add_le_add ?_ ?_)) hD)
   · rw [norm_mul, norm_div, Complex.norm_real, Real.norm_eq_abs, abs_of_pos Real.pi_pos,
       RCLike.norm_ofNat]
     exact mul_le_mul_of_nonneg_left (norm_cot_le hN hz) (by positivity)
   · rw [norm_div, norm_one]
     exact div_le_self zero_le_one (by linarith)
-
-/-- The zeros of `Φ` are real. -/
-private theorem twistedProd_ne_zero_of_im (ht : IsAdmissible τ) {z : ℂ} (hz : z.im ≠ 0) :
-    twistedProd τ z ≠ 0 := by
-  intro h
-  obtain ⟨n, hn⟩ := (ht.twistedProd_eq_zero_iff z).1 h
-  refine hz (hn ▸ ?_)
-  rcases neg_one_pow_eq_or ℂ n with h | h <;> simp [h]
-
-/-- The logarithmic derivative of `Φ` tends to `-iπ/2` in the upper part of the strip
-`|Re z| ≤ 1`. -/
-private theorem tendsto_logDeriv_strip (ht : IsAdmissible τ) (hd : ∀ n, |node n - τ n| ≤ 0.13) :
-    Tendsto (fun z ↦ deriv (twistedProd τ) z / twistedProd τ z)
-      (comap Complex.im atTop ⊓ 𝓟 {z : ℂ | |z.re| ≤ 1}) (𝓝 (-(I * Real.pi / 2))) := by
-  set l := comap Complex.im atTop ⊓ 𝓟 {z : ℂ | |z.re| ≤ 1}
-  have him : Tendsto Complex.im l atTop := tendsto_comap.mono_left inf_le_left
-  have hev : ∀ᶠ z in l, 2 ≤ z.im ∧ |z.re| ≤ 1 :=
-    (him.eventually_ge_atTop 2).and (mem_inf_of_right (mem_principal_self _))
-  have hnorm : Tendsto (fun z : ℂ ↦ ‖z + 1 / 2‖) l atTop := by
-    refine tendsto_atTop_mono (fun z ↦ ?_) him
-    simpa using Complex.im_le_norm (z + 1 / 2)
-  have hcot : Tendsto (fun z : ℂ ↦ cot (Real.pi * ((z + 1 / 2) / 2))) l (𝓝 (-I)) := by
-    have hu : Tendsto (fun z : ℂ ↦ exp (I * Real.pi * (z + 1 / 2))) l (𝓝 0) := by
-      rw [tendsto_zero_iff_norm_tendsto_zero]
-      have h : ∀ z : ℂ, ‖exp (I * Real.pi * (z + 1 / 2))‖ = Real.exp (-(Real.pi * z.im)) := by
-        intro z
-        rw [Complex.norm_exp]
-        simp
-      simp only [h]
-      exact Real.tendsto_exp_neg_atTop_nhds_zero.comp (him.const_mul_atTop Real.pi_pos)
-    have h1 : Tendsto (fun u : ℂ ↦ I * (u + 1) / (u - 1)) (𝓝 0) (𝓝 (-I)) := by
-      have h2 : ContinuousAt (fun u : ℂ ↦ I * (u + 1) / (u - 1)) 0 :=
-        ContinuousAt.div (by fun_prop) (by fun_prop) (by norm_num)
-      have h3 : I * (0 + 1) / (0 - 1) = -I := by simp [div_neg]
-      exact h3 ▸ h2.tendsto
-    refine (h1.comp hu).congr' ?_
-    filter_upwards [hev] with z _
-    have h4 : exp (I * Real.pi * (z + 1 / 2)) =
-        exp (2 * I * (Real.pi * ((z + 1 / 2) / 2))) := by
-      congr 1
-      ring
-    rw [Function.comp_apply, h4, Complex.cot_eq_exp_ratio]
-    set u := exp (2 * I * (Real.pi * ((z + 1 / 2) / 2)))
-    rw [show I * (1 - u) = -(I * (u - 1)) by ring, div_neg, ← div_div, div_right_comm, div_I]
-    ring
-  have hlow : ∀ z : ℂ, 2 ≤ z.im → |z.re| ≤ 1 → ∀ (n : ℕ) (x : ℝ), (n : ℝ) + 1 ≤ |x| →
-      ((n : ℝ) + 1) / 2 ≤ ‖z - x‖ ∧ z.im ≤ ‖z - x‖ := by
-    intro z h2 h1 n x hx
-    have h3 : z.im ≤ ‖z - x‖ := by simpa using Complex.im_le_norm (z - x)
-    refine ⟨?_, h3⟩
-    have h4 : |x| - 1 ≤ |z.re - x| := by
-      have := abs_sub_abs_le_abs_sub x z.re
-      rw [abs_sub_comm x] at this
-      linarith
-    have h5 : ‖z - x‖ ^ 2 = (z.re - x) ^ 2 + z.im ^ 2 := by
-      rw [Complex.sq_norm, normSq_apply]
-      simp
-      ring
-    have h6 : (|x| / 2) ^ 2 ≤ ‖z - x‖ ^ 2 := by
-      rw [h5, ← sq_abs (z.re - x)]
-      rcases le_total 1 |x| with _ | _
-      · have h7 : (|x| - 1) ^ 2 ≤ |z.re - x| ^ 2 := pow_le_pow_left₀ (by linarith) h4 2
-        nlinarith [sq_nonneg (3 * |x| - 4)]
-      · nlinarith [sq_nonneg |z.re - x|, abs_nonneg x]
-    have h7 := le_of_sq_le_sq h6 (norm_nonneg _)
-    linarith
-  have hnode : ∀ n : ℕ, (n : ℝ) + 1 ≤ |(-1) ^ n * node n| ∧
-      (n : ℝ) + 1 ≤ |(-1) ^ n * τ n| := by
-    intro n
-    have h1 := abs_le.1 (hd n)
-    have h2 : node n = (n : ℝ) + 1 + 1 / 2 := rfl
-    have _ : (0 : ℝ) ≤ n := n.cast_nonneg
-    have h3 : (n : ℝ) + 1 ≤ τ n := by linarith
-    simp only [abs_mul, abs_neg_one_pow, one_mul]
-    exact ⟨(by linarith : (n : ℝ) + 1 ≤ node n).trans (le_abs_self _), h3.trans (le_abs_self _)⟩
-  set g : ℕ → ℝ := fun n ↦ 0.13 / (((n : ℝ) + 1) / 2 * (((n : ℝ) + 1) / 2)) with hg
-  have hgs : Summable g := by
-    have h : Summable fun n : ℕ ↦ 1 / ((n : ℝ) + 1) ^ 2 := by
-      have := (summable_nat_add_iff 1).2 (Real.summable_one_div_nat_pow.2 one_lt_two)
-      simpa using this
-    refine (h.mul_left 0.52).congr fun n ↦ ?_
-    simp only [hg]
-    field_simp
-    ring
-  have hterm : ∀ᶠ z : ℂ in l, ∀ n : ℕ,
-      ‖1 / (z - (-1) ^ n * τ n) - 1 / (z - (-1) ^ n * node n)‖ ≤ g n := by
-    filter_upwards [hev] with z hz n
-    have h1 := (hlow z hz.1 hz.2 n _ (hnode n).2).1
-    have h2 := (hlow z hz.1 hz.2 n _ (hnode n).1).1
-    push_cast at h1 h2
-    exact norm_term_le (norm_zero_sub_node_le hd n) (by positivity) (by positivity) h1 h2
-  have hD : Tendsto (fun z : ℂ ↦
-      ∑' n, (1 / (z - (-1) ^ n * τ n) - 1 / (z - (-1) ^ n * node n))) l (𝓝 0) := by
-    have h0 : ∀ x : ℕ → ℝ, (∀ n : ℕ, (n : ℝ) + 1 ≤ |x n|) → ∀ n,
-        Tendsto (fun z : ℂ ↦ 1 / (z - x n)) l (𝓝 0) := by
-      intro x hx n
-      simp only [one_div]
-      refine tendsto_inv₀_cobounded.comp (tendsto_norm_atTop_iff_cobounded.1 ?_)
-      refine tendsto_atTop_mono' l ?_ him
-      filter_upwards [hev] with z hz using (hlow z hz.1 hz.2 n _ (hx n)).2
-    have h := tendsto_tsum_of_dominated_convergence (𝓕 := l) (g := fun _ : ℕ ↦ (0 : ℂ))
-      (f := fun z n ↦ 1 / (z - (-1) ^ n * τ n) - 1 / (z - (-1) ^ n * node n)) hgs
-      (fun n ↦ by
-        have h1 := h0 _ (fun n ↦ (hnode n).2) n
-        have h2 := h0 _ (fun n ↦ (hnode n).1) n
-        push_cast at h1 h2
-        simpa using h1.sub h2) hterm
-    simpa using h
-  have hinv : Tendsto (fun z : ℂ ↦ 1 / (z + 1 / 2)) l (𝓝 0) := by
-    simp only [one_div (_ + _)]
-    exact tendsto_inv₀_cobounded.comp (tendsto_norm_atTop_iff_cobounded.1 hnorm)
-  have hlim := ((hcot.const_mul ((Real.pi : ℂ) / 2)).sub hinv).add hD
-  have hval : (Real.pi : ℂ) / 2 * -I - 0 + 0 = -(I * Real.pi / 2) := by ring
-  rw [hval] at hlim
-  refine hlim.congr' ?_
-  filter_upwards [hev, hterm] with z hz ht'
-  have hΦ : twistedProd τ z ≠ 0 := twistedProd_ne_zero_of_im ht (by linarith [hz.1])
-  have hz' : (z + 1 / 2) / 2 ∈ Complex.integerComplement := by
-    rintro ⟨k, hk⟩
-    have := congrArg Complex.im hk
-    simp at this
-    linarith [hz.1]
-  exact (logDeriv_eq_cot_add ht hΦ hz'
-    (Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) ht' hgs)).symm
 
 /-- The left hand side `𝓛Φ` of the differential equation. -/
 private noncomputable def lPhi (τ : ℕ → ℝ) (z : ℂ) : ℂ :=
@@ -451,7 +297,7 @@ private theorem deriv_quadraticEq (ht : IsAdmissible τ) (hQ : QuadraticEq τ (1
     push_cast
     ring
   have hFd : Differentiable ℂ F := ht.differentiable_twistedProd
-  have hFd1 : Differentiable ℂ (deriv F) := fun z ↦ (hFd.analyticAt z).deriv.differentiableAt
+  have hFd1 : Differentiable ℂ (deriv F) := hFd.deriv
   have hQ1 : ∀ z : ℂ, 2 * z * (deriv F z * F (-z) + deriv F (-z) * F z) +
       z ^ 2 * (deriv (deriv F) z * F (-z) - deriv (deriv F) (-z) * F z) =
       c / 2 * (deriv F z * F (-z) - F z * deriv F (-z)) := by
@@ -526,147 +372,138 @@ private theorem exists_lPhi_eq (ht : IsAdmissible τ) (hQ : QuadraticEq τ (1 / 
   exact exists_entire_eq_mul hLfd hgd (fun z hz ↦ (hzeros z hz).1) (fun z hz ↦ (hzeros z hz).2)
 
 /-- `S' → 0` on the imaginary axis, `S = Φ'/Φ`. -/
-private theorem tendsto_deriv_logDeriv (ht : IsAdmissible τ) (hd : ∀ n, |node n - τ n| ≤ 0.13) :
+private theorem tendsto_deriv_logDeriv (ht : IsAdmissible τ) :
     Tendsto (fun y : ℝ ↦ deriv (fun z ↦ deriv (twistedProd τ) z / twistedProd τ z) (I * y))
       atTop (𝓝 0) := by
-  have hstrip := tendsto_logDeriv_strip ht hd
+  have hstrip := ht.tendsto_logDeriv_twistedProd_strip
   set F := twistedProd τ
   set S : ℂ → ℂ := fun z ↦ deriv F z / F z
   change Tendsto S _ _ at hstrip
   have hFd : Differentiable ℂ F := ht.differentiable_twistedProd
-  have hFd1 : Differentiable ℂ (deriv F) := fun z ↦ (hFd.analyticAt z).deriv.differentiableAt
+  have hFd1 : Differentiable ℂ (deriv F) := hFd.deriv
   have hSder : ∀ z, F z ≠ 0 → DifferentiableAt ℂ S z := fun z hz ↦
     (hFd1 z).div (hFd z) hz
-  have hFne : ∀ z : ℂ, z.im ≠ 0 → F z ≠ 0 := fun z hz ↦ twistedProd_ne_zero_of_im ht hz
-  have hS'lim : Tendsto (fun y : ℝ ↦ deriv S (I * y)) atTop (𝓝 0) := by
-    rw [Metric.tendsto_atTop]
-    intro ε hε
-    have h := Metric.tendsto_nhds.1 hstrip (ε / 2) (half_pos hε)
-    rw [eventually_inf_principal, eventually_comap, eventually_atTop] at h
-    obtain ⟨Y, hY⟩ := h
-    refine ⟨max Y 1 + 2, fun y hy ↦ ?_⟩
-    have hy1 := le_max_left Y 1
-    have hy2 := le_max_right Y 1
-    have hw : ∀ w ∈ Metric.closedBall (I * y) 1, Y ≤ w.im ∧ |w.re| ≤ 1 ∧ 0 < w.im := by
-      intro w hw
-      rw [Metric.mem_closedBall, dist_eq_norm] at hw
-      have h1 := (abs_im_le_norm (w - I * y)).trans hw
-      have h2 := (abs_re_le_norm (w - I * y)).trans hw
-      simp only [sub_im, mul_im, I_re, ofReal_im, mul_zero, I_im, ofReal_re, one_mul, zero_add,
-        sub_re, mul_re, zero_mul, sub_self, sub_zero] at h1 h2
-      have h3 := (abs_le.1 h1).1
-      exact ⟨by linarith, h2, by linarith⟩
-    have hd' : ‖deriv (fun w ↦ S w - -(I * Real.pi / 2)) (I * y)‖ ≤ ε / 2 / 1 := by
-      refine Complex.norm_deriv_le_of_forall_mem_sphere_norm_le one_pos ?_ fun w hw' ↦ ?_
-      · refine DifferentiableOn.diffContOnCl fun w hw' ↦ ?_
-        have h := hw w (Metric.closure_ball_subset_closedBall hw')
-        exact ((hSder w (hFne w h.2.2.ne')).sub_const _).differentiableWithinAt
-      · have h := hw w (Metric.sphere_subset_closedBall hw')
-        rw [← dist_eq_norm]
-        exact (hY w.im h.1 w rfl h.2.1).le
-    rw [deriv_sub_const] at hd'
-    rw [dist_zero_right]
-    linarith
-  exact hS'lim
+  have hFne : ∀ z : ℂ, z.im ≠ 0 → F z ≠ 0 := fun z hz ↦ ht.twistedProd_ne_zero_of_im hz
+  rw [Metric.tendsto_atTop]
+  intro ε hε
+  have h := Metric.tendsto_nhds.1 hstrip (ε / 2) (half_pos hε)
+  rw [eventually_inf_principal, eventually_comap, eventually_atTop] at h
+  obtain ⟨Y, hY⟩ := h
+  refine ⟨max Y 1 + 2, fun y hy ↦ ?_⟩
+  have hy1 := le_max_left Y 1
+  have hy2 := le_max_right Y 1
+  have hw : ∀ w ∈ Metric.closedBall (I * y) 1, Y ≤ w.im ∧ |w.re| ≤ 1 ∧ 0 < w.im := by
+    intro w hw
+    rw [Metric.mem_closedBall, dist_eq_norm] at hw
+    have h1 := (abs_im_le_norm (w - I * y)).trans hw
+    have h2 := (abs_re_le_norm (w - I * y)).trans hw
+    simp only [sub_im, mul_im, I_re, ofReal_im, mul_zero, I_im, ofReal_re, one_mul, zero_add,
+      sub_re, mul_re, zero_mul, sub_self, sub_zero] at h1 h2
+    have h3 := (abs_le.1 h1).1
+    exact ⟨by linarith, h2, by linarith⟩
+  have hd' : ‖deriv (fun w ↦ S w - -(I * Real.pi / 2)) (I * y)‖ ≤ ε / 2 / 1 := by
+    refine Complex.norm_deriv_le_of_forall_mem_sphere_norm_le one_pos ?_ fun w hw' ↦ ?_
+    · refine DifferentiableOn.diffContOnCl fun w hw' ↦ ?_
+      have h := hw w (Metric.closure_ball_subset_closedBall hw')
+      exact ((hSder w (hFne w h.2.2.ne')).sub_const _).differentiableWithinAt
+    · have h := hw w (Metric.sphere_subset_closedBall hw')
+      rw [← dist_eq_norm]
+      exact (hY w.im h.1 w rfl h.2.1).le
+  rw [deriv_sub_const] at hd'
+  rw [dist_zero_right]
+  linarith
 
-/-- The function `M = 𝓛Φ/(zΦ)` is constant. -/
-private theorem lPhi_quotient_const (ht : IsAdmissible τ) (hd : ∀ n, |node n - τ n| ≤ 0.13)
-    {M : ℂ → ℂ} (hMd : Differentiable ℂ M)
-    (hM : ∀ z, lPhi τ z = z * twistedProd τ z * M z) (z : ℂ) : M z = M 0 := by
-  unfold lPhi at hM
-  have hstrip := tendsto_logDeriv_strip ht hd
-  have hS'lim := tendsto_deriv_logDeriv ht hd
+/-- `M = 𝓛Φ/(zΦ)` in terms of the logarithmic derivative `S = Φ'/Φ`. -/
+private theorem quotient_eq_logDeriv (ht : IsAdmissible τ) {M : ℂ → ℂ}
+    (hM : ∀ z, lPhi τ z = z * twistedProd τ z * M z) {z : ℂ} (hz : z ≠ 0)
+    (hFz : twistedProd τ z ≠ 0) :
+    M z = z * (deriv (fun w ↦ deriv (twistedProd τ) w / twistedProd τ w) z +
+        (deriv (twistedProd τ) z / twistedProd τ z) ^ 2) +
+      (2 - 1 / C₁ / (2 * z)) * (deriv (twistedProd τ) z / twistedProd τ z) +
+      Real.pi ^ 2 / 4 * z + 1 / C₁ * altSum τ / (2 * z) := by
+  have hFd : Differentiable ℂ (twistedProd τ) := ht.differentiable_twistedProd
+  have hS := (hFd.deriv z).hasDerivAt.div (hFd z).hasDerivAt hFz
+  have h : M z = lPhi τ z / (z * twistedProd τ z) := by
+    rw [hM z, mul_div_cancel_left₀ _ (mul_ne_zero hz hFz)]
+  have hS' : deriv (fun w ↦ deriv (twistedProd τ) w / twistedProd τ w) z = _ := hS.deriv
+  rw [h, hS', lPhi]
+  field_simp
+  ring
+
+/-- `E(z) = (M(z) - M(0))/z` is bounded on the circles `|z + 1/2| = 2N + 1`. -/
+private theorem exists_norm_dslope_quotient_le (ht : IsAdmissible τ)
+    (hd : ∀ n, |node n - τ n| ≤ 0.13) {M : ℂ → ℂ}
+    (hM : ∀ z, lPhi τ z = z * twistedProd τ z * M z) :
+    ∃ B : ℝ, ∀ N : ℕ, 1 ≤ N → ∀ z : ℂ, ‖z + 1 / 2‖ = 2 * N + 1 → ‖dslope M 0 z‖ ≤ B := by
   obtain ⟨K, hK⟩ := exists_logDeriv_le ht hd
-  have hFne : ∀ z : ℂ, z.im ≠ 0 → twistedProd τ z ≠ 0 := fun z hz ↦
-    twistedProd_ne_zero_of_im ht hz
+  have hMS := fun z ↦ quotient_eq_logDeriv ht hM (z := z)
   set F := twistedProd τ
   set L : ℂ := (altSum τ : ℂ)
   set c : ℂ := 1 / (C₁ : ℂ)
   have hFd : Differentiable ℂ F := ht.differentiable_twistedProd
-  have hFd1 : Differentiable ℂ (deriv F) := fun z ↦ (hFd.analyticAt z).deriv.differentiableAt
-  set Lf : ℂ → ℂ := fun z ↦ z ^ 2 * deriv (deriv F) z + (2 * z - c / 2) * deriv F z +
-    (Real.pi ^ 2 / 4 * z ^ 2 + c * L / 2) * F z with hLf
-  change ∀ z, Lf z = z * F z * M z at hM
-  -- `M` in terms of the logarithmic derivative
-  set S : ℂ → ℂ := fun z ↦ deriv F z / F z with hS
-  have hSder : ∀ z, F z ≠ 0 → HasDerivAt S (deriv (deriv F) z / F z - S z ^ 2) z := by
-    intro z hz
-    refine ((hFd1 z).hasDerivAt.div (hFd z).hasDerivAt hz).congr_deriv ?_
-    simp only [hS]
-    field_simp
-  have hMS : ∀ z, z ≠ 0 → F z ≠ 0 → M z = z * (deriv S z + S z ^ 2) + (2 - c / (2 * z)) * S z +
-      Real.pi ^ 2 / 4 * z + c * L / (2 * z) := by
-    intro z hz hFz
-    have h : M z = Lf z / (z * F z) := by
-      rw [hM z, mul_div_cancel_left₀ _ (mul_ne_zero hz hFz)]
-    rw [h, (hSder z hFz).deriv]
-    simp only [hLf, hS]
-    field_simp
-    ring
-  -- `M` is bounded by a multiple of `|z|` on the circles
-  set E : ℂ → ℂ := dslope M 0 with hE
-  have hEd : Differentiable ℂ E := differentiableOn_univ.1
-    ((differentiableOn_dslope univ_mem).2 hMd.differentiableOn)
-  have hEne : ∀ z : ℂ, z ≠ 0 → E z = (M z - M 0) / z := by
-    intro z hz
-    rw [hE, dslope_of_ne _ hz, slope_def_field, sub_zero]
-  obtain ⟨B, hB⟩ : ∃ B : ℝ, ∀ N : ℕ, 1 ≤ N → ∀ z : ℂ, ‖z + 1 / 2‖ = 2 * N + 1 → ‖E z‖ ≤ B := by
-    refine ⟨(4 * K + K ^ 2) + (2 + ‖c‖) * K + Real.pi ^ 2 / 4 + ‖c * L‖ + ‖M 0‖,
-      fun N hN z hz ↦ ?_⟩
-    have hN' : (1 : ℝ) ≤ N := by exact_mod_cast hN
-    have hzn : 2 ≤ ‖z‖ := by
-      have h := norm_add_le z (1 / 2)
-      rw [hz, norm_div, norm_one, RCLike.norm_ofNat] at h
-      linarith
-    have hz0 : z ≠ 0 := norm_pos_iff.1 (by linarith)
-    have hon : |‖z + 1 / 2‖ - (2 * N + 1)| ≤ 1 / 4 := by
-      rw [hz, sub_self, abs_zero]
-      norm_num
-    obtain ⟨hFz, hSz⟩ := hK N hN z hon
-    have hK0 : 0 ≤ K := (norm_nonneg _).trans hSz
-    have hball : ∀ w ∈ Metric.closedBall z (1 / 4), |‖w + 1 / 2‖ - (2 * N + 1)| ≤ 1 / 4 := by
-      intro w hw
-      rw [← hz]
-      refine (abs_norm_sub_norm_le _ _).trans ?_
-      rw [add_sub_add_right_eq_sub, ← dist_eq_norm]
-      exact hw
-    have hS' : ‖deriv S z‖ ≤ K / (1 / 4) := by
-      refine Complex.norm_deriv_le_of_forall_mem_sphere_norm_le (by norm_num) ?_
-        fun w hw ↦ (hK N hN w (hball w (Metric.sphere_subset_closedBall hw))).2
-      refine DifferentiableOn.diffContOnCl fun w hw ↦ ?_
-      refine (hSder w (hK N hN w (hball w ?_)).1).differentiableAt.differentiableWithinAt
-      exact Metric.closure_ball_subset_closedBall hw
-    change ‖S z‖ ≤ K at hSz
-    have hinv : ‖(2 * z)⁻¹‖ ≤ 1 := by
-      rw [norm_inv, norm_mul, RCLike.norm_ofNat]
-      exact inv_le_one_of_one_le₀ (by linarith)
-    have h1 : ‖z * (deriv S z + S z ^ 2)‖ ≤ ‖z‖ * (4 * K + K ^ 2) := by
-      rw [norm_mul]
-      refine mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans (add_le_add ?_ ?_))
-        (norm_nonneg _)
-      · linarith
-      · rw [norm_pow]
-        exact pow_le_pow_left₀ (norm_nonneg _) hSz 2
-    have h2 : ‖(2 - c / (2 * z)) * S z‖ ≤ (2 + ‖c‖) * K := by
-      rw [norm_mul]
-      refine mul_le_mul ((norm_sub_le _ _).trans (add_le_add (by simp) ?_)) hSz (norm_nonneg _)
-        (by positivity)
-      rw [div_eq_mul_inv, norm_mul]
-      exact mul_le_of_le_one_right (norm_nonneg _) hinv
-    have h3 : ‖(Real.pi : ℂ) ^ 2 / 4 * z‖ = Real.pi ^ 2 / 4 * ‖z‖ := by
-      rw [norm_mul, norm_div, norm_pow, Complex.norm_real, Real.norm_eq_abs,
-        abs_of_pos Real.pi_pos, RCLike.norm_ofNat]
-    have h4 : ‖c * L / (2 * z)‖ ≤ ‖c * L‖ := by
-      rw [div_eq_mul_inv, norm_mul]
-      exact mul_le_of_le_one_right (norm_nonneg _) hinv
-    have h5 : ‖M z‖ ≤ ‖z‖ * (4 * K + K ^ 2) + (2 + ‖c‖) * K + Real.pi ^ 2 / 4 * ‖z‖ + ‖c * L‖ := by
-      rw [hMS z hz0 hFz]
-      exact (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans (add_le_add
-        ((norm_add_le _ _).trans (add_le_add h1 h2)) h3.le)) h4)
-    rw [hEne z hz0, norm_div, div_le_iff₀ (by linarith)]
-    refine (norm_sub_le _ _).trans ?_
-    have h6 : 0 ≤ (2 + ‖c‖) * K + ‖c * L‖ + ‖M 0‖ := by positivity
-    nlinarith [mul_nonneg h6 (by linarith : (0 : ℝ) ≤ ‖z‖ - 1)]
+  set S : ℂ → ℂ := fun z ↦ deriv F z / F z
+  refine ⟨(4 * K + K ^ 2) + (2 + ‖c‖) * K + Real.pi ^ 2 / 4 + ‖c * L‖ + ‖M 0‖,
+    fun N hN z hz ↦ ?_⟩
+  have hN' : (1 : ℝ) ≤ N := by exact_mod_cast hN
+  have hzn : 2 ≤ ‖z‖ := by
+    have h := norm_add_le z (1 / 2)
+    rw [hz, norm_div, norm_one, RCLike.norm_ofNat] at h
+    linarith
+  have hz0 : z ≠ 0 := norm_pos_iff.1 (by linarith)
+  have hon : |‖z + 1 / 2‖ - (2 * N + 1)| ≤ 1 / 4 := by
+    rw [hz, sub_self, abs_zero]
+    norm_num
+  obtain ⟨hFz, hSz⟩ := hK N hN z hon
+  have hK0 : 0 ≤ K := (norm_nonneg _).trans hSz
+  have hball : ∀ w ∈ Metric.closedBall z (1 / 4), |‖w + 1 / 2‖ - (2 * N + 1)| ≤ 1 / 4 := by
+    intro w hw
+    rw [← hz]
+    refine (abs_norm_sub_norm_le _ _).trans ?_
+    rw [add_sub_add_right_eq_sub, ← dist_eq_norm]
+    exact hw
+  have hS' : ‖deriv S z‖ ≤ K / (1 / 4) := by
+    refine Complex.norm_deriv_le_of_forall_mem_sphere_norm_le (by norm_num) ?_
+      fun w hw ↦ (hK N hN w (hball w (Metric.sphere_subset_closedBall hw))).2
+    refine DifferentiableOn.diffContOnCl fun w hw ↦ ?_
+    have hw0 := (hK N hN w (hball w (Metric.closure_ball_subset_closedBall hw))).1
+    exact ((hFd.deriv w).div (hFd w) hw0).differentiableWithinAt
+  change ‖S z‖ ≤ K at hSz
+  have hinv : ‖(2 * z)⁻¹‖ ≤ 1 := by
+    rw [norm_inv, norm_mul, RCLike.norm_ofNat]
+    exact inv_le_one_of_one_le₀ (by linarith)
+  have h1 : ‖z * (deriv S z + S z ^ 2)‖ ≤ ‖z‖ * (4 * K + K ^ 2) := by
+    rw [norm_mul]
+    refine mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans (add_le_add ?_ ?_))
+      (norm_nonneg _)
+    · linarith
+    · rw [norm_pow]
+      exact pow_le_pow_left₀ (norm_nonneg _) hSz 2
+  have h2 : ‖(2 - c / (2 * z)) * S z‖ ≤ (2 + ‖c‖) * K := by
+    rw [norm_mul]
+    refine mul_le_mul ((norm_sub_le _ _).trans (add_le_add (by simp) ?_)) hSz (norm_nonneg _)
+      (by positivity)
+    rw [div_eq_mul_inv, norm_mul]
+    exact mul_le_of_le_one_right (norm_nonneg _) hinv
+  have h3 : ‖(Real.pi : ℂ) ^ 2 / 4 * z‖ = Real.pi ^ 2 / 4 * ‖z‖ := by
+    rw [norm_mul, norm_div, norm_pow, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_pos Real.pi_pos, RCLike.norm_ofNat]
+  have h4 : ‖c * L / (2 * z)‖ ≤ ‖c * L‖ := by
+    rw [div_eq_mul_inv, norm_mul]
+    exact mul_le_of_le_one_right (norm_nonneg _) hinv
+  have h5 : ‖M z‖ ≤ ‖z‖ * (4 * K + K ^ 2) + (2 + ‖c‖) * K + Real.pi ^ 2 / 4 * ‖z‖ + ‖c * L‖ := by
+    rw [hMS z hz0 hFz]
+    exact (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans (add_le_add
+      ((norm_add_le _ _).trans (add_le_add h1 h2)) h3.le)) h4)
+  rw [dslope_of_ne _ hz0, slope_def_field, sub_zero, norm_div, div_le_iff₀ (by linarith)]
+  refine (norm_sub_le _ _).trans ?_
+  have h6 : 0 ≤ (2 + ‖c‖) * K + ‖c * L‖ + ‖M 0‖ := by positivity
+  nlinarith [mul_nonneg h6 (by linarith : (0 : ℝ) ≤ ‖z‖ - 1)]
+
+/-- An entire function bounded by one constant on the circles `|z + 1/2| = 2N + 1`, `N ≥ 1`, is
+constant. -/
+private theorem apply_eq_of_norm_le_circles {E : ℂ → ℂ} (hE : Differentiable ℂ E) {B : ℝ}
+    (hB : ∀ N : ℕ, 1 ≤ N → ∀ z : ℂ, ‖z + 1 / 2‖ = 2 * N + 1 → ‖E z‖ ≤ B) (z w : ℂ) :
+    E z = E w := by
   have hEb : ∀ z, ‖E z‖ ≤ B := by
     intro z
     obtain ⟨N, hN⟩ := exists_nat_ge (‖z + 1 / 2‖ + 1)
@@ -675,54 +512,63 @@ private theorem lPhi_quotient_const (ht : IsAdmissible τ) (hd : ∀ n, |node n 
       exact_mod_cast this
     have hr : (2 * N + 1 : ℝ) ≠ 0 := by positivity
     refine Complex.norm_le_of_forall_mem_frontier_norm_le
-      (U := Metric.ball (-(1 / 2)) (2 * N + 1)) Metric.isBounded_ball hEd.diffContOnCl
+      (U := Metric.ball (-(1 / 2)) (2 * N + 1)) Metric.isBounded_ball hE.diffContOnCl
       (fun w hw ↦ ?_) (subset_closure ?_)
     · rw [frontier_ball _ hr, mem_sphere_iff_norm, sub_neg_eq_add] at hw
       exact hB N hN1 w hw
     · rw [Metric.mem_ball, dist_eq_norm, sub_neg_eq_add]
       have := norm_nonneg (z + 1 / 2)
       linarith
-  have hEc : ∀ z, E z = E 0 := fun z ↦ hEd.apply_eq_apply_of_bounded
-    (isBounded_iff_forall_norm_le.2 ⟨B, by rintro _ ⟨w, rfl⟩; exact hEb w⟩) z 0
-  -- the limit on the imaginary axis
-  change Tendsto S _ _ at hstrip
-  have haxis : Tendsto (fun y : ℝ ↦ I * y) atTop
-      (comap Complex.im atTop ⊓ 𝓟 {z : ℂ | |z.re| ≤ 1}) := by
-    refine tendsto_inf.2 ⟨tendsto_comap_iff.2 ?_, tendsto_principal.2 ?_⟩
-    · exact tendsto_id.congr fun y ↦ by simp
-    · exact Eventually.of_forall fun y ↦ by simp
-  have hSlim : Tendsto (fun y : ℝ ↦ S (I * y)) atTop (𝓝 (-(I * Real.pi / 2))) :=
-    hstrip.comp haxis
-  have hFne : ∀ z : ℂ, z.im ≠ 0 → F z ≠ 0 := by
-    intro z hz h
-    obtain ⟨n, hn⟩ := (ht.twistedProd_eq_zero_iff z).1 h
-    refine hz (hn ▸ ?_)
-    rcases neg_one_pow_eq_or ℂ n with h | h <;> simp [h]
+  exact hE.apply_eq_apply_of_bounded
+    (isBounded_iff_forall_norm_le.2 ⟨B, by rintro _ ⟨w, rfl⟩; exact hEb w⟩) z w
+
+/-- `(M(z) - M(0))/z` tends to `0` on the imaginary axis. -/
+private theorem tendsto_dslope_quotient (ht : IsAdmissible τ) {M : ℂ → ℂ}
+    (hM : ∀ z, lPhi τ z = z * twistedProd τ z * M z) :
+    Tendsto (fun y : ℝ ↦ dslope M 0 (I * y)) atTop (𝓝 0) := by
+  have hS'lim := tendsto_deriv_logDeriv ht
+  have hSlim := ht.tendsto_logDeriv_twistedProd
+  have hMS := fun z ↦ quotient_eq_logDeriv ht hM (z := z)
+  set F := twistedProd τ
+  set L : ℂ := (altSum τ : ℂ)
+  set c : ℂ := 1 / (C₁ : ℂ)
+  set S : ℂ → ℂ := fun z ↦ deriv F z / F z
+  change Tendsto (fun y : ℝ ↦ S (I * y)) _ _ at hSlim
   have hyinv : Tendsto (fun y : ℝ ↦ (I * y)⁻¹) atTop (𝓝 0) := by
     refine tendsto_inv₀_cobounded.comp (tendsto_norm_atTop_iff_cobounded.1 ?_)
     refine tendsto_abs_atTop_atTop.congr fun y ↦ ?_
     simp
-  have hElim : Tendsto (fun y : ℝ ↦ E (I * y)) atTop (𝓝 0) := by
-    have h := (((hS'lim.add (hSlim.pow 2)).add
-      (((tendsto_const_nhds (x := (2 : ℂ))).sub ((hyinv.const_mul (c / 2)))).mul
-        (hSlim.mul hyinv))).add_const ((Real.pi : ℂ) ^ 2 / 4)).add
-      ((hyinv.pow 2).const_mul (c * L / 2)) |>.sub (hyinv.const_mul (M 0))
-    have hval : (0 : ℂ) + (-(I * Real.pi / 2)) ^ 2 + (2 - c / 2 * 0) * (-(I * Real.pi / 2) * 0) +
-        Real.pi ^ 2 / 4 + c * L / 2 * 0 ^ 2 - M 0 * 0 = 0 := by
-      linear_combination ((Real.pi : ℂ) ^ 2 / 4) * I_sq
-    rw [hval] at h
-    refine h.congr' ?_
-    filter_upwards [eventually_gt_atTop 0] with y hy
-    have hz : I * (y : ℂ) ≠ 0 := mul_ne_zero I_ne_zero (ofReal_ne_zero.2 hy.ne')
-    have hFz : F (I * y) ≠ 0 := hFne _ (by simpa using hy.ne')
-    rw [hEne _ hz, hMS _ hz hFz]
-    generalize I * (y : ℂ) = w at hz ⊢
-    field_simp
-  have hE0 : E 0 = 0 := by
-    refine tendsto_nhds_unique (tendsto_const_nhds.congr fun y : ℝ ↦ ?_) hElim
-    exact (hEc _).symm
+  have h := (((hS'lim.add (hSlim.pow 2)).add
+    (((tendsto_const_nhds (x := (2 : ℂ))).sub ((hyinv.const_mul (c / 2)))).mul
+      (hSlim.mul hyinv))).add_const ((Real.pi : ℂ) ^ 2 / 4)).add
+    ((hyinv.pow 2).const_mul (c * L / 2)) |>.sub (hyinv.const_mul (M 0))
+  have hval : (0 : ℂ) + (-(I * Real.pi / 2)) ^ 2 + (2 - c / 2 * 0) * (-(I * Real.pi / 2) * 0) +
+      Real.pi ^ 2 / 4 + c * L / 2 * 0 ^ 2 - M 0 * 0 = 0 := by
+    linear_combination ((Real.pi : ℂ) ^ 2 / 4) * I_sq
+  rw [hval] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with y hy
+  have hz : I * (y : ℂ) ≠ 0 := mul_ne_zero I_ne_zero (ofReal_ne_zero.2 hy.ne')
+  have hFz : F (I * y) ≠ 0 := ht.twistedProd_ne_zero_of_im (by simpa using hy.ne')
+  rw [dslope_of_ne _ hz, slope_def_field, sub_zero, hMS _ hz hFz]
+  generalize I * (y : ℂ) = w at hz ⊢
+  field_simp
+  ring
+
+/-- The function `M = 𝓛Φ/(zΦ)` is constant. -/
+private theorem lPhi_quotient_const (ht : IsAdmissible τ) (hd : ∀ n, |node n - τ n| ≤ 0.13)
+    {M : ℂ → ℂ} (hMd : Differentiable ℂ M)
+    (hM : ∀ z, lPhi τ z = z * twistedProd τ z * M z) (z : ℂ) : M z = M 0 := by
+  have hEd : Differentiable ℂ (dslope M 0) := differentiableOn_univ.1
+    ((differentiableOn_dslope univ_mem).2 hMd.differentiableOn)
+  obtain ⟨B, hB⟩ := exists_norm_dslope_quotient_le ht hd hM
+  have hEc := apply_eq_of_norm_le_circles hEd hB
+  have hE0 : dslope M 0 0 = 0 := by
+    refine tendsto_nhds_unique (tendsto_const_nhds.congr fun y : ℝ ↦ ?_)
+      (tendsto_dslope_quotient ht hM)
+    exact hEc _ _
   have h := sub_smul_dslope M 0 z
-  rw [← hE, hEc z, hE0, smul_zero] at h
+  rw [hEc z 0, hE0, smul_zero] at h
   exact sub_eq_zero.1 h.symm
 
 /-- The equation `𝓛Φ = 0`. -/
@@ -739,9 +585,8 @@ private theorem diffEq_twistedProd (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ �
   set L : ℂ := (altSum τ : ℂ)
   set c : ℂ := 1 / (C₁ : ℂ) with hc
   have hFd : Differentiable ℂ F := ht.differentiable_twistedProd
-  have hFd1 : Differentiable ℂ (deriv F) := fun z ↦ (hFd.analyticAt z).deriv.differentiableAt
-  have hFd2 : Differentiable ℂ (deriv (deriv F)) := fun z ↦
-    (hFd.analyticAt z).deriv.deriv.differentiableAt
+  have hFd1 : Differentiable ℂ (deriv F) := hFd.deriv
+  have hFd2 : Differentiable ℂ (deriv (deriv F)) := hFd1.deriv
   have hF0 : F 0 = 1 := twistedProd_zero τ
   have hF1 : deriv F 0 = L := ht.deriv_twistedProd_zero
   set Lf : ℂ → ℂ := lPhi τ
@@ -844,9 +689,8 @@ theorem thirdOrder (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) {z : ℂ} (hz
   set a : ℂ := 1 / (2 * C₁) with ha
   set q : ℂ := (altSum τ : ℂ) / (2 * C₁) with hq
   have hFd : Differentiable ℂ F := ht.differentiable_twistedProd
-  have hFd1 : Differentiable ℂ (deriv F) := fun z ↦ (hFd.analyticAt z).deriv.differentiableAt
-  have hFd2 : Differentiable ℂ (deriv (deriv F)) := fun z ↦
-    (hFd.analyticAt z).deriv.deriv.differentiableAt
+  have hFd1 : Differentiable ℂ (deriv F) := hFd.deriv
+  have hFd2 : Differentiable ℂ (deriv (deriv F)) := hFd1.deriv
   set F1 := deriv F
   set F2 := deriv F1
   set F3 := deriv F2

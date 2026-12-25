@@ -12,3 +12,7 @@
 **2. The converse**: `IsEigenfunction.eq_mul_of_functionalEq` (M05.7), `σ = 1`, `κ_± = κe^{±iπ/4}`.
 
 **3. Theorem 5.1**: put together M02, M04.5, M04.6, and 1, 2.
+
+## Implementation notes
+* Items 1b and 1d use one limit (`tendsto_functionalEq_at_zeros`, at the points `τ_{2j+k}`, `k = 0, 1`).
+* Item 1d: the sign of `Φ(τ_{2j+1})` is obtained from the partial products (`sign_twistedProd`).

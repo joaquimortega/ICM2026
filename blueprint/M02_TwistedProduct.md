@@ -25,3 +25,9 @@ Notation: `u_n = node n = n + 3/2`, `d_n = u_n - t_n` (in `ℓ²`), `ε_n = (-1)
 9. (Removed.)
 10. **Lower bound on `|z| = N`.** `|e_n| ≤ 1/2` for all `n` if `N ≥ N₀`: where `|u_n-N| ≥ √N` the bound is `K‖d‖_∞/√N`; elsewhere `n ≥ N - √N - 2` is large and `|e_n| ≤ 2K|d_n|` is small. `|1+e| ≥ 1-|e| ≥ e^{-2|e|}` for `|e| ≤ 1/2`, so the product of the `1+e_n` is `≥ e^{-2K'}`.
     And `|cos πz| ≥ c e^{π|Im z|}` on `|z| = N`, `N ≥ 1`: `|cos π(x+iy)|² = cos²πx + sinh²πy`. If `|y| ≥ 1/4`: `sinh π|y| ≥ c e^{π|y|}`. If `|y| ≤ 1/4`: `N - |x| = y²/(N+|x|) ≤ 1/16`, so `|cos πx| ≥ cos(π/16) ≥ 1/2`. Finally `|1-4z²| ≤ 5N²`.
+
+## Implementation notes
+* The module is in two files: `TwistedProduct/Basic.lean` (items 1–6) and `TwistedProduct.lean` (items 8 and 10).
+* Item 3: `tprod_one_add_ne_zero_of_summable` is applied to the product of the pairs, without splitting off a tail.
+* Item 7: `∏ u_n²/t_n²` is not used; each factor is bounded below by `exp(-2(d_n² + 1/u_n²))`, and `∑|e_n|` is bounded with `ab ≤ (a²+b²)/2` instead of Cauchy–Schwarz. The line `Im z = 1` is not needed (item 9 was removed).
+* Item 10: `|e_n| ≤ 1/2` is obtained by separating the finitely many `n` where `|d_n|` is not small (not by the size of `|u_n - N|` against `√N`).

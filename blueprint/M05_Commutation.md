@@ -24,3 +24,8 @@
  By 3, at a zero `ζ` of `f`: `ζ²f'(ζ)f(-ζ) = -af(0)² ≠ 0`: the zeros of `f` are simple and not zeros of `f(-z)`, so `F` vanishes at them, `F = fG`, `G` entire, `G(-z) = G(z)`. The equation of `h = gG`: `zg(z)G(z) = σG(ι)zg(z)`, so `G(z) = σG(c₀/z)` for `z ≠ 0` (off the zeros of `f`, then by continuity).
  So `G` is bounded, constant `= k`, and `k = σk`.
 **8. `thirdOrder`.** With `f(z)`, `g(z) = f(-z)`: `z²f'' = -(2z-a)f'-(b²z²-ev)f`, `z²g'' = -(2z+a)g'-(b²z²-ev)g`; differentiate once more, substitute in the derivatives of `fg` (identity linear in `fg, f'g, fg', f'g'`). Equivalent form: `(z²F)‴+(4b²z²-4ev-a²/z²)F'+(8b²z-4ev/z)F = 0`.
+
+## Implementation notes
+* `U₋` for `b` is `U₊` for `-b`, and `𝓛_{a,b}` depends on `b²` only.
+* The bracket is `wr a u v = z² e^{a/z}(u'v - uv')` of the functions themselves (the Wronskian of `e^{a/(2z)}u`, `e^{a/(2z)}v` of the text).
+* The relation `κ₊² - κ₋² = c₀` is a separate lemma for any constants with the functional equation; item 7 uses it directly (not `kappa_unique`).

@@ -31,6 +31,7 @@ public import HBFunction.Spectrum
 public import HBFunction.Spectrum.Eigenvalues
 public import HBFunction.Spectrum.Rows
 public import HBFunction.TwistedProduct
+public import HBFunction.TwistedProduct.Basic
 public import HBFunction.ZeroCoefficients
 public import HBFunction.ZeroExpansion
 public import HBFunction.ZeroExpansion.Curve

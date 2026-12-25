@@ -386,11 +386,8 @@ theorem one_div_C₁_eq (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) :
   set b : ℝ → ℕ → ℝ := fun y n ↦ kern y (node n) - kern y (τ n)
   have hbound : ∀ y, 0 < y → ∀ n : ℕ, |b y n - b y (n + 1)| ≤ 7 * K * (1 / ((n : ℝ) + 1) ^ 2) :=
     fun y hy n ↦ abs_kern_pair_le hφ hτ hK1 hK2 hy n
-  have hsq : Summable fun j : ℕ ↦ 7 * K * (1 / (((2 * j : ℕ) : ℝ) + 1) ^ 2) := by
-    have h1 : Summable fun n : ℕ ↦ 1 / ((n : ℝ) + 1) ^ 2 := by
-      have := (summable_nat_add_iff 1).2 (Real.summable_one_div_nat_pow.2 one_lt_two)
-      simpa using this
-    exact (h1.comp_injective (mul_right_injective₀ two_ne_zero)).mul_left _
+  have hsq : Summable fun j : ℕ ↦ 7 * K * (1 / (((2 * j : ℕ) : ℝ) + 1) ^ 2) :=
+    (summable_one_div_nat_add_one_sq.comp_injective (mul_right_injective₀ two_ne_zero)).mul_left _
   have hval : ∀ y, 0 < y → ∑' j, (b y (2 * j) - b y (2 * j + 1)) =
       -(y ^ 2 / 2 * (Real.pi / Real.cosh (Real.pi * y) - 1 / (1 / 4 + y ^ 2))) -
         1 / (4 * C₁) * (1 - ((zeroProd τ (I * y))⁻¹).re) := fun y hy ↦
