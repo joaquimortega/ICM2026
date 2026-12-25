@@ -10,6 +10,8 @@
  On `Ω`: `0 < Re H(z) < 1`, `V = e^{iπH(z)}` has `Im V > 0`; `u = (i-V)/(1-iV)` (same as 4 of M07), `|u| < 1 ⟺ |V-i| < |V+i| ⟺ Im V > 0`. So `Im H(w) > 0` on `Ω`.
  Frontier of `Ω` ⊆ `ℝ ∪ Γ`: a frontier point with `Im w > 0` has `Re H(i/(kw)) = 1` by continuity, so `i/(kw) = ν(y)` (`exists_curve`).
 
+**3b. `tendsto_im`.** For `Im s > 0`, `x = Re s+t Im s` gives `P(s) := (1/π)∫m(x)Im s/|s-x|²dx = (1/π)∫_ℝm(Re s+t Im s)/(1+t²)dt`. `m` is bounded and continuous, `∫dt/(1+t²) = π`: dominated convergence gives `P(s) → m(x₀)`, and `0 ≤ P ≤ max m`. At infinity: `P(s) ≤ (1/π)(max m)Im s/dist(s,[-1/2,1/2])² → 0`. The integral in the statement has imaginary part `-P`.
+
 **4. The maximum principle.** `q(w) = E(H(w))-w`, `E = herglotz m`, holomorphic on `Ω` (`E` is holomorphic off `[-1/2,1/2]`, and `Im H(w) > 0`). `Im E(s) = Im s+P(s)`, `P(s) = (1/π)∫m(x)Im s/|s-x|²dx`; `tendsto_im`: `P(s) → m(x₀)` as `s → x₀`, `Im s > 0`. `P(s) ≤ max m`, `P(s) → 0` as `s → ∞`. So `P` extended by `m` to `ℝ` is continuous on the closed half-plane and tends to 0 at infinity: uniformly continuous.
  Limits of `Im q` at the frontier of `Ω`:
  - `w₀ ∈ ℝ∖{0}`: `H(w) → H(w₀)` real with `|H(w₀)| > 1/2` (`phase_ofReal`, `phase_neg`): `Im q → 0+m(H(w₀))-0 = 0`.
@@ -28,3 +30,8 @@
  *Divergence for `|z| > 2`.* Take `1/|z| < r < 1/2`: `a_{2i+1} ≥ (1/π)r^{2i}∫_r^{1/2}m`, so `a_{2i+1}|z|^{2i+1}` does not tend to 0.
 
 **7. `node_sub_zero`.** `ρ(x) = ∑a_mx^m`, `x_n = 1/u_n ∈ (0,2/3]`: `ρ > 0`, strictly increasing (`a_1 > 0`), `ρ(x) ≤ x·∑a_m`, and `ρ(x)-ρ(x') ≤ (x-x')∑ma_m(2/3)^{m-1}`, `x_n-x_{n+1} = 1/(u_nu_{n+1}) ≤ 1/u_n²`.
+
+**8. `zeroExpansion_coeff_mem` (module `ZeroCoefficients`).** `K = ℚ(π²,𝒞₁,L)`. (i) `a` is determined by its hypothesis (identity theorem for the power series at the points `1/u_n → 0`; it converges at `2/3`), so it is the `a` of Theorem 5.4, and `H(E(s)) = s` for `s > 1/2` (`E(H(w)) = w` and `H` is onto `(1/2,∞)`), `E(s) = s-ρ(1/s)`.
+ (ii) For `w` large `(2/π)β(w) = B(1/w)`, `B(ω) = ∑_jb_jω^{2j+1}`, `b_j = (2/π)(-1)^jS_{2j+1}/((2j+1)k^{2j+1})`, `S_m = ∑_n(-1)^nτ_n^{-m}` (0-based, conditional for `m = 1`; exchange the sums on pairs). `(2/π)k^{-(2j+1)} = 2/((2𝒞₁)^{2j+1}(π²)^{j+1}) ∈ K`.
+ `S_m ∈ K` for `m` odd: `T_m = ∑_nz_n^{-m}` (`z_n = (-1)^nτ_n`; `T_m = S_m` for `m` odd) satisfy `Φ' = -Φ∑_{m≥1}T_mz^{m-1}` (M02.4), and the Taylor coefficients of `Φ` are in `ℚ[𝒞₁,L,π²]` (the recursion M04.8 has only `π²`), so `T_m ∈ K` by induction.
+ (iii) `H(E(s)) = s` with `x = 1/s`, `ω(x) = 1/E(s) = x/(1-xρ(x))`: `ρ(x) = B(ω(x))` near 0, an identity of analytic functions, so of their power series: `R = B∘(X·U)`, `U = (1-XR)^{-1}`. The coefficient of `X^m` on the right is a polynomial over `ℚ` in `b_j` (`2j+1 ≤ m`) and the coefficients of `R` of order `≤ m-2`. Strong induction on `m`.

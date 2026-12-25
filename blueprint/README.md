@@ -30,7 +30,7 @@ Sections 5–6 from A. Bondarenko, J. Ortega-Cerdà, D. Radchenko, K. Seip, *The
 | Section 5.3, the condition on `κ_±` | **new** (M13), only one implication: the other is false | `kappa_condition`, `kappa_condition_iff_density` |
 | (5.3) and `f̂ = ∑ i^n ξ_n P_n` | **new** (M11, M13) | `IsEigenfunction.exists_legendre`, `kappa_condition_iff_series` |
 | Section 5.3, "(which is equivalent to the zeros being close to `n+1/2`)" | not stated (vague); the asymptotics is in the proof of `kappa_condition` | – |
-| Section 5.3, 100 digits of `𝒞₁`, `L_τ(1)`; exponential convergence of the truncations | not planned (numerical); see the end | – |
+| Section 5.3, 100 digits of `𝒞₁`, `L_τ(1)`; exponential convergence of the truncations | not planned (numerical); see "Other claims" | – |
 | Section 6: signs and monotonicity of `φ̂_p` | conjectures in the survey | – |
 | **Section 6.1**: `φ̂₁(πξ) = h(ξ)`, `h` entire of order 1/2 | **new** (M10) | `fourier_extremal`, `order_fourierSeries` |
 
@@ -48,7 +48,7 @@ numbers of the survey are in `FourierExtremal/Sections56.lean`, one line each fr
 | `DiffEq` | M04 | M03, M05, `LogDeriv` |
 | `FunctionalEq` | M06 | M04 |
 | `ZeroPhase` | M07 | M06 |
-| `ZeroExpansion` | M08 | M07 |
+| `ZeroExpansion`, `ZeroCoefficients` | M08 | M07, M04 |
 | `ConstantFormula` | M09 | M08 |
 | `FourierTransform` | M10 | M06 |
 | `Legendre` | M11.3a | Mathlib |
@@ -59,6 +59,19 @@ numbers of the survey are in `FourierExtremal/Sections56.lean`, one line each fr
 
 ## Hypotheses added to the survey
 - Lemma 5.2, `ψ_tΘ_t = -1/(4𝒞₁z)` and Corollary 5.3 are printed for positive `t_n` with `(n+1/2-t_n) ∈ ℓ²`. The three are false without "`t` strictly increasing" (`exists_sineFormula_not_strictMono`); the Acta paper has the hypothesis. It is part of `IsAdmissible`.
+
+- Lemma 4.3, (4.2) and the system of p. 724: `IsAdmissible t` (the survey: `δ ∈ ℓ²`). Not needed for the truth; it comes from the vendored `HB.HasForm`. Lemma 3.3: the zeros are simple (the version with multiplicities is the vendored `PointEval.norm_rpow_eq_integral_zerosBetween`).
+- Corrected in the statements: `sgn φ_t + sgn cos(πx)` in Lemma 4.3 and (4.2) (printed with `-`); `𝒞_p^{1/p}` for `p > 1`, p. 723 (printed `𝒞_p`); `δ_n = n+1/2-t_n` in the system of p. 724 (printed `t_n-n-1/2`).
+
+## Other claims of the text
+| Survey | Status |
+|---|---|
+| p. 726, the coefficients of `ρ` are rational functions of `L_τ(1)`, `𝒞₁`, `π²` | `zeroExpansion_coeff_mem` (M08.8) |
+| p. 722, `c₀ = sup 2k𝒞_{1/k}`, `𝒞_p/p` bounded, the limit with even functions | vendored: `PointEval.smallPConst` (definition), `pointConst_le_mul`, `tendsto_two_div_mul_evenPointConst` |
+| pp. 725–726: `Φ` is an eigenfunction; conjugation to `𝓛_{ab,1}`; `L_a f̂ = (𝓛_{a,1}f)^`; `L_0P_n = n(n+1)P_n`; the formula in the proof of Lemma 5.2 | `isEigenfunction_twistedProd`; `IsEigenfunction.comp_mul`, `spectrumOp_eq`; `diffOp_integral_exp`; `deriv_mul_deriv_legendreP`; `signFormula_of_isExtremal`, `SignFormula.isExtremal` |
+| p. 720, `0.5409288219 ≤ 𝒞₁ ≤ 0.5409288220`; p. 722, the digits 1.1393830 and 1.1481785 | not formalized (1.139 and 1.149 are); numerical |
+| p. 727, 100 digits of `𝒞₁`, `L_τ(1)`, exponential convergence of the truncations | not formalized; they belong to the project of the Acta paper |
+| p. 723, uniform discreteness for `p < 1/2`, monotonicity of `t_n(p)`; p. 728, signs and monotonicity of `φ̂_p` | open questions and conjectures of the survey |
 
 ## Conventions
 - Index `n : ℕ` is the index `n + 1` of the paper: `τ n` is `τ_{n+1}`, `node n = n + 1 + 1/2`, and the sign `(-1)^n` of the paper is `(-1)^(n+1)`.

@@ -80,7 +80,7 @@ theorem isExtremal_iff_conv_eq {t : ℕ → ℝ} (ht : IsAdmissible t) :
   sorry
 
 /-- p. 724: the system of equations for `δ_n = n + 1/2 - t_n` (the survey writes
-`δ_n = t_n - n - 1/2`), and its solution with `‖δ‖₂ ≤ 0.13`. The index `k` is `k + 1` in the
+`δ_n = t_n - n - 1/2`), see `existsUnique_system` for its solution. The index `k` is `k + 1` in the
 survey. -/
 theorem isExtremal_iff_system {t : ℕ → ℝ} (ht : IsAdmissible t) :
     IsExtremal 1 (zeroProd t) ↔ ∀ k : ℕ,
@@ -88,6 +88,14 @@ theorem isExtremal_iff_system {t : ℕ → ℝ} (ht : IsAdmissible t) :
           (1 / (node n - y - ((k : ℝ) + 1)) + 1 / (node n - y + ((k : ℝ) + 1))))
         (1 / Real.pi * ∫ x in (-(1 / 2) : ℝ)..(1 / 2),
           Real.cos (Real.pi * x) / (x - ((k : ℝ) + 1)) ^ 2) := by
+  sorry
+
+/-- p. 724: the system has exactly one solution with `‖δ‖₂ ≤ 0.13`. -/
+theorem existsUnique_system : ∃! δ : L2Seq, ‖δ‖ ≤ 0.13 ∧ ∀ k : ℕ,
+    HasSum (fun n ↦ ∫ y in (0 : ℝ)..(δ n), Real.cos (Real.pi * y) *
+        (1 / (node n - y - ((k : ℝ) + 1)) + 1 / (node n - y + ((k : ℝ) + 1))))
+      (1 / Real.pi * ∫ x in (-(1 / 2) : ℝ)..(1 / 2),
+        Real.cos (Real.pi * x) / (x - ((k : ℝ) + 1)) ^ 2) := by
   sorry
 
 end FourierExtremal

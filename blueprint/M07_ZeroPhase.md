@@ -4,7 +4,7 @@
 Numbers: `𝒞₁ ≥ 1/2` (power trick: `𝒞₂/2 ≤ 𝒞₁/1`, `𝒞₂ = 1`; or `pointConst_nat_mul_le` with `k = 2`, `p = 1`), `|τ_n-u_n| ≤ 0.13`, so `τ_0 ≥ 1.37`, `τ_1 > 2`, `k ≥ π`, `K ≥ 4.3`.
 
 **1. Convergence, holomorphy.** Pairs `(2j,2j+1)`: for `z` in a compact subset of the domain and `j` large, `|arctan(1/(kzτ_{2j}))-arctan(1/(kzτ_{2j+1}))| ≤ 2|1/(kz)|(1/τ_{2j}-1/τ_{2j+1}) ≤ K'/(j+1)²`. Locally uniform convergence of holomorphic functions (`differentiableOn_tsum_of_summable_norm` for the pairs). Use the lemma on pairs of M02.2.
-`phase_neg`, `phase_conj`: termwise (`arctan(-w) = -arctan w`; conjugation: `log conj` off the cut).
+`phase_neg`, `phase_conj`: termwise, for `z ∈ phaseDomain` (`arctan(-w) = -arctan w` only off the cut: for real `|y| > 1`, `arctan(iy)+arctan(-iy) = π`; Mathlib has no `Complex.arctan_neg`; conjugation: `log conj` off the cut).
 
 **2. `exp_phase`.** `e^{2i arctan w} = (1+iw)/(1-iw)`. With `ζ = i/(kz)`: `i/(kzτ_n) = ζ/τ_n`. So `e^{2iβ(z)} = lim ∏_n((1+ζ/τ_n)/(1-ζ/τ_n))^{(-1)^n} = ∏_n(1+(-1)^nζ/τ_n)/(1-(-1)^nζ/τ_n) = Φ(-ζ)/Φ(ζ)`. `Φ(±ζ) ≠ 0` for `z ∈ phaseDomain`: `ζ` real means `z = iy`, `ζ = 1/(ky)`, `|ζ| < τ_0`.
 

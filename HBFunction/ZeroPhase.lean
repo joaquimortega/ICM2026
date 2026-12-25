@@ -56,10 +56,13 @@ theorem differentiableOn_phase (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) :
     DifferentiableOn ℂ (phase τ) (phaseDomain τ) := by
   sorry
 
-theorem phase_neg (τ : ℕ → ℝ) (z : ℂ) : phase τ (-z) = -phase τ z := by
+/-- `H` is odd. On the segment removed from `phaseDomain` this fails, because `arctan` is not odd
+on its cut. -/
+theorem phase_neg (hτ : IsZeroSeq φ τ) {z : ℂ} (hz : z ∈ phaseDomain τ) :
+    phase τ (-z) = -phase τ z := by
   sorry
 
-theorem phase_conj (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) {z : ℂ} (hz : z ∈ phaseDomain τ) :
+theorem phase_conj (hτ : IsZeroSeq φ τ) {z : ℂ} (hz : z ∈ phaseDomain τ) :
     phase τ (starRingEnd ℂ z) = starRingEnd ℂ (phase τ z) := by
   sorry
 
@@ -81,7 +84,7 @@ theorem twistedProd_mul_exp_eq (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) {
         (1 + I * exp (I * Real.pi * phase τ w)) := by
   sorry
 
-/-- **The Cayley transform.** If `Re z > 0`, `w = i/(kz)` and `w ∈ phaseDomain τ`, then
+/-- **The Cayley transform.** If `z` and `w = i/(kz)` are in `phaseDomain τ`, then
 `e^{iπ H(z)} (1 - i u) = i (1 + i u)` with `u = e^{iπ H(w)}`. -/
 theorem exp_phase_mul (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) {z : ℂ}
     (hz : z ∈ phaseDomain τ) (hw : I / (invConst * z) ∈ phaseDomain τ) :
