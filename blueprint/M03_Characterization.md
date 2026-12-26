@@ -39,3 +39,13 @@ same set of positive zeros coincide (`StrictMono.range_inj_of_wellFoundedLT`; th
 
 **10. `exists_sineFormula_not_strictMono`** (the printed Lemma 5.2 is false): `t = τ ∘ (0 2)` (transposition of the indices 0 and 2, both even). The `t_n` are positive, `u_n - t_n` differs from `u_n - τ_n` in two places, `t ≠ τ`, and `SineFormula` holds: the terms of the series are permuted, with the same signs
 (`HasSum` is unconditional: `Equiv.hasSum_iff`).
+
+## Implementation notes
+
+Differences between the document and the Lean proof (`HBFunction/Characterization.lean` and `HBFunction/Characterization/`).
+
+* 5a. The primitive `S` of `sgn ψ_t` is bounded by `A (1 + √|x|)` (`exists_abs_integral_sgn_le`, Cauchy–Schwarz for `(n + 1/2 - t_n)`), not by `η|x| + K_η`; so `∫ f_ε sgn ψ_t = O(ε + √ε)`.
+* 4 and 7. The class `𝒮` is `IsTest g`, `fourierLaplace g`. The decay of `F` is proved by two integrations by parts, not through Schwartz spaces.
+* 5a. The smoothness in Hadamard's lemma is `ContDiff.parametric_intervalIntegral`.
+* Conditional sums are rewritten with `TauCeti.hasSum_conditional_nat_iff` and `TauCeti.hasProd_conditional_nat_iff`.
+* 7. The residue theorem is in two private lemmas of `Residues.lean`: `circleIntegral_eq_sum_residue` and `circleIntegral_div_sq_mul_zeroProd`.

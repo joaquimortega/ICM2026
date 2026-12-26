@@ -14,7 +14,8 @@ public import PointEvaluation.ConvexAux
 # An eigenfunction that satisfies the condition on `κ_±`
 
 The operator is normalized: `b = π/2` and `f(0) = 1`. Then `κ_±` are determined by `a`, `f` is real
-on the real line and `x e^{a/(2x)} f(x)` behaves like a cosine.
+on the real line and `x e^{a/(2x)} f(x)` behaves like a cosine. These are steps 1, 2 and 4 of
+Section M13 of the blueprint.
 -/
 
 @[expose] public section
@@ -112,6 +113,172 @@ theorem conj_apply_of_kappa_cond (ha : 0 < a) (hf : IsEigenfunction a (Real.pi /
   have := congrArg (starRingEnd ℂ) (hk z)
   simpa [F, hk1] using this
 
+/-- The right side of the functional equation under the condition on `κ_±`, with `ρ = a/π`. -/
+private noncomputable def cosSum (f : ℂ → ℂ) (ρ r : ℝ) (z : ℂ) : ℂ :=
+  r * (exp (-(I * (Real.pi / 2 * z - Real.pi / 4))) * f (I * ρ / z) +
+    exp (I * (Real.pi / 2 * z - Real.pi / 4)) * f (-(I * ρ / z)))
+
+/-- On the real line the exponential factors of `cosSum` have modulus `1` and the arguments of `f`
+have modulus `ρ/|x|`. -/
+private lemma norm_cosSum_factors {ρ : ℝ} (hρ0 : 0 < ρ) (x : ℝ) :
+    ‖exp (-(I * (Real.pi / 2 * x - Real.pi / 4)))‖ = 1 ∧
+      ‖exp (I * (Real.pi / 2 * x - Real.pi / 4))‖ = 1 ∧ ‖I * ρ / (x : ℂ)‖ = ρ / |x| := by
+  set t : ℝ := Real.pi * x / 2 - Real.pi / 4 with ht
+  have hθ : (Real.pi / 2 * x - Real.pi / 4 : ℂ) = t := by
+    rw [ht]
+    push_cast
+    ring
+  refine ⟨?_, ?_, by simp [abs_of_pos hρ0]⟩
+  · rw [hθ, show -(I * (t : ℂ)) = I * ((-t : ℝ) : ℂ) by push_cast; ring, norm_exp_I_mul_ofReal]
+  · rw [hθ, norm_exp_I_mul_ofReal]
+
+/-- `cosSum` differs from `2 r cos (π x / 2 - π / 4)` by `O(1/x)`. -/
+private lemma abs_re_cosSum_sub_le {ρ r M : ℝ} (hρ0 : 0 < ρ) (hM0 : 0 ≤ M)
+    (hlip : ∀ w : ℂ, ‖w‖ ≤ ρ → ‖f w - 1‖ ≤ M * ‖w‖) {x : ℝ} (hx : 1 ≤ |x|) :
+    |(cosSum f ρ r x).re - 2 * r * Real.cos (Real.pi * x / 2 - Real.pi / 4)| ≤
+      |r| * ((Real.pi * M + 2 * M + 2 * M) * ρ) / |x| := by
+  obtain ⟨n1, n2, nw⟩ := norm_cosSum_factors hρ0 x
+  set t : ℝ := Real.pi * x / 2 - Real.pi / 4 with ht
+  set θ : ℂ := Real.pi / 2 * x - Real.pi / 4 with hθdef
+  set w : ℂ := I * ρ / x with hwdef
+  have hθ : θ = t := by
+    rw [hθdef, ht]
+    push_cast
+    ring
+  have hwρ : ‖w‖ ≤ ρ := nw ▸ div_le_self hρ0.le hx
+  have f1 := hlip _ hwρ
+  have f2 := hlip (-w) (by rwa [norm_neg])
+  rw [norm_neg] at f2
+  have ecos : exp (-(I * θ)) + exp (I * θ) = 2 * Real.cos t := by
+    rw [hθ, ofReal_cos, Complex.two_cos, add_comm, neg_mul, mul_comm I]
+  have e : (cosSum f ρ r x).re - 2 * r * Real.cos t =
+      (cosSum f ρ r x - r * (2 * Real.cos t)).re := by
+    rw [sub_re]
+    congr 1
+    rw [show (r : ℂ) * (2 * Real.cos t) = ((2 * r * Real.cos t : ℝ) : ℂ) by push_cast; ring,
+      ofReal_re]
+  have e' : cosSum f ρ r x - r * (2 * Real.cos t) =
+      r * (exp (-(I * θ)) * (f w - 1) + exp (I * θ) * (f (-w) - 1)) := by
+    rw [← ecos]
+    simp only [cosSum, ← hθdef, ← hwdef]
+    ring
+  rw [e]
+  refine (abs_re_le_norm _).trans ?_
+  rw [e', norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_div_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg r)
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_mul, norm_mul, n1, n2, one_mul, one_mul]
+  refine (add_le_add f1 f2).trans ?_
+  rw [nw]
+  have : 0 ≤ Real.pi * M * ρ / |x| := by positivity
+  have e2 : (Real.pi * M + 2 * M + 2 * M) * ρ / |x| =
+      Real.pi * M * ρ / |x| + 2 * M * (ρ / |x|) + (M * (ρ / |x|) + M * (ρ / |x|)) := by ring
+  have : 0 ≤ 2 * M * (ρ / |x|) := by positivity
+  linarith
+
+/-- The derivative of the real part of `cosSum` on the real line. -/
+private lemma hasDerivAt_re_cosSum {ρ : ℝ} (r : ℝ) (hf : Differentiable ℂ f) {x : ℝ}
+    (hx : x ≠ 0) :
+    HasDerivAt (fun y : ℝ ↦ (cosSum f ρ r y).re)
+      ((r : ℂ) *
+        (exp (-(I * (Real.pi / 2 * x - Real.pi / 4))) * -(I * (Real.pi / 2)) * f (I * ρ / x) +
+            exp (-(I * (Real.pi / 2 * x - Real.pi / 4))) *
+              (deriv f (I * ρ / x) * (-(I * ρ) / (x : ℂ) ^ 2)) +
+          (exp (I * (Real.pi / 2 * x - Real.pi / 4)) * (I * (Real.pi / 2)) * f (-(I * ρ / x)) +
+            exp (I * (Real.pi / 2 * x - Real.pi / 4)) *
+              (deriv f (-(I * ρ / x)) * -(-(I * ρ) / (x : ℂ) ^ 2))))).re x := by
+  have hx' : (x : ℂ) ≠ 0 := ofReal_ne_zero.2 hx
+  have hw : HasDerivAt (fun z : ℂ ↦ I * ρ / z) (-(I * ρ) / (x : ℂ) ^ 2) x := by
+    have := (hasDerivAt_inv hx').const_mul (I * ρ)
+    refine this.congr_deriv ?_
+    ring
+  have hθ' : HasDerivAt (fun z : ℂ ↦ Real.pi / 2 * z - Real.pi / 4) (Real.pi / 2) x := by
+    have := ((hasDerivAt_id (x : ℂ)).const_mul (Real.pi / 2 : ℂ)).sub_const (Real.pi / 4 : ℂ)
+    rwa [mul_one] at this
+  have h1 := ((hθ'.const_mul I).neg.cexp).mul ((hf _).hasDerivAt.comp (x : ℂ) hw)
+  have h2 := ((hθ'.const_mul I).cexp).mul ((hf _).hasDerivAt.comp (x : ℂ) hw.neg)
+  exact ((h1.add h2).const_mul (r : ℂ)).real_of_complex
+
+/-- The derivative of the real part of `cosSum` differs from `-π r sin (π x / 2 - π / 4)` by
+`O(1/x)`. -/
+private lemma exists_hasDerivAt_re_cosSum {ρ r M : ℝ} (hρ0 : 0 < ρ) (hM0 : 0 ≤ M)
+    (hf : Differentiable ℂ f) (hM : ∀ w : ℂ, ‖w‖ ≤ ρ → ‖deriv f w‖ ≤ M)
+    (hlip : ∀ w : ℂ, ‖w‖ ≤ ρ → ‖f w - 1‖ ≤ M * ‖w‖) {x : ℝ} (hx : 1 ≤ |x|) :
+    ∃ d : ℝ, HasDerivAt (fun y : ℝ ↦ (cosSum f ρ r y).re) d x ∧
+      |d + Real.pi * r * Real.sin (Real.pi * x / 2 - Real.pi / 4)| ≤
+        |r| * ((Real.pi * M + 2 * M + 2 * M) * ρ) / |x| := by
+  have hx0 : x ≠ 0 := by
+    rintro rfl
+    norm_num at hx
+  have hxpos : 0 < |x| := one_pos.trans_le hx
+  refine ⟨_, hasDerivAt_re_cosSum r hf hx0, ?_⟩
+  obtain ⟨n1, n2, nw⟩ := norm_cosSum_factors hρ0 x
+  set t : ℝ := Real.pi * x / 2 - Real.pi / 4 with ht
+  set θ : ℂ := Real.pi / 2 * x - Real.pi / 4 with hθdef
+  set w : ℂ := I * ρ / x
+  set w' : ℂ := -(I * ρ) / (x : ℂ) ^ 2 with hw'
+  have hθ : θ = t := by
+    rw [hθdef, ht]
+    push_cast
+    ring
+  have hwρ : ‖w‖ ≤ ρ := nw ▸ div_le_self hρ0.le hx
+  have f1 := hlip _ hwρ
+  have f2 := hlip (-w) (by rwa [norm_neg])
+  rw [norm_neg] at f2
+  have d1 := hM w hwρ
+  have d2 := hM (-w) (by rwa [norm_neg])
+  have esin : -(I * (Real.pi / 2)) * exp (-(I * θ)) + I * (Real.pi / 2) * exp (I * θ) =
+      -(Real.pi * Real.sin t) := by
+    have h := Complex.two_sin (t : ℂ)
+    rw [neg_mul] at h
+    rw [hθ, ofReal_sin, mul_comm I (t : ℂ)]
+    linear_combination (Real.pi / 2 : ℂ) * h
+  set D : ℂ := (r : ℂ) *
+    (exp (-(I * θ)) * -(I * (Real.pi / 2)) * f w + exp (-(I * θ)) * (deriv f w * w') +
+      (exp (I * θ) * (I * (Real.pi / 2)) * f (-w) +
+        exp (I * θ) * (deriv f (-w) * -w'))) with hD'
+  have e : D.re + Real.pi * r * Real.sin t = (D + (Real.pi * r * Real.sin t : ℝ)).re := by
+    rw [add_re, ofReal_re]
+  have e' : D + (Real.pi * r * Real.sin t : ℝ) = r *
+      (-(I * (Real.pi / 2)) * (exp (-(I * θ)) * (f w - 1)) +
+        I * (Real.pi / 2) * (exp (I * θ) * (f (-w) - 1)) +
+        (exp (-(I * θ)) * (deriv f w * w') + exp (I * θ) * (deriv f (-w) * -w'))) := by
+    rw [hD']
+    push_cast [-ofReal_sin] at esin ⊢
+    linear_combination (r : ℂ) * esin
+  have nw' : ‖w'‖ ≤ ρ / |x| := by
+    have : ‖w'‖ = ρ / |x| ^ 2 := by
+      simp [hw', abs_of_pos hρ0]
+    rw [this]
+    exact div_le_div_of_nonneg_left hρ0.le hxpos (le_self_pow₀ hx two_ne_zero)
+  have nI : ‖I * (Real.pi / 2 : ℂ)‖ = Real.pi / 2 := by
+    simp [abs_of_pos Real.pi_pos]
+  rw [e]
+  refine (abs_re_le_norm _).trans ?_
+  rw [e', norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_div_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg r)
+  have b1 : ‖-(I * (Real.pi / 2)) * (exp (-(I * θ)) * (f w - 1))‖ ≤
+      Real.pi / 2 * (M * (ρ / |x|)) := by
+    rw [norm_mul, norm_neg, nI, norm_mul, n1, one_mul]
+    exact mul_le_mul_of_nonneg_left (nw ▸ f1) (by positivity)
+  have b2 : ‖I * (Real.pi / 2) * (exp (I * θ) * (f (-w) - 1))‖ ≤
+      Real.pi / 2 * (M * (ρ / |x|)) := by
+    rw [norm_mul, nI, norm_mul, n2, one_mul]
+    exact mul_le_mul_of_nonneg_left (nw ▸ f2) (by positivity)
+  have b3 : ‖exp (-(I * θ)) * (deriv f w * w')‖ ≤ M * (ρ / |x|) := by
+    rw [norm_mul, n1, one_mul, norm_mul]
+    exact mul_le_mul d1 nw' (norm_nonneg _) hM0
+  have b4 : ‖exp (I * θ) * (deriv f (-w) * -w')‖ ≤ M * (ρ / |x|) := by
+    rw [norm_mul, n2, one_mul, norm_mul, norm_neg]
+    exact mul_le_mul d2 nw' (norm_nonneg _) hM0
+  refine (norm_add_le _ _).trans ((add_le_add ((norm_add_le _ _).trans (add_le_add b1 b2))
+    ((norm_add_le _ _).trans (add_le_add b3 b4))).trans ?_)
+  have e2 : (Real.pi * M + 2 * M + 2 * M) * ρ / |x| =
+      Real.pi / 2 * (M * (ρ / |x|)) + Real.pi / 2 * (M * (ρ / |x|)) +
+        (M * (ρ / |x|) + M * (ρ / |x|)) + 2 * M * (ρ / |x|) := by ring
+  have : 0 ≤ 2 * M * (ρ / |x|) := by positivity
+  linarith
+
 /-- The two real functions `x e^{a/(2x)} f(x)`, at `x` and at `-x`, behave like cosines. -/
 theorem exists_cosLike_of_kappa_cond (ha : 0 < a) (hf : Differentiable ℂ f) (h0 : f 0 = 1)
     (hκ : ∀ z : ℂ, z ≠ 0 → z * exp (a / (2 * z)) * f z =
@@ -133,28 +300,24 @@ theorem exists_cosLike_of_kappa_cond (ha : 0 < a) (hf : Differentiable ℂ f) (h
       (fun z _ ↦ hf z) hM (Metric.mem_closedBall_self hρ0.le) (by simpa using hw)
     simpa [h0] using this
   refine ⟨|r| * ((Real.pi * M + 2 * M + 2 * M) * ρ), fun q hq ↦ ?_⟩
-  -- the complex function
-  let w : ℂ → ℂ := fun z ↦ I * ρ / z
-  let θ : ℂ → ℂ := fun z ↦ Real.pi / 2 * z - Real.pi / 4
-  let G : ℂ → ℂ := fun z ↦ r * (exp (-(I * θ z)) * f (w z) + exp (I * θ z) * f (-w z))
-  have hG : ∀ x : ℝ, x ≠ 0 → q x = (G x).re := by
+  have hG : ∀ x : ℝ, x ≠ 0 → q x = (cosSum f ρ r x).re := by
     intro x hx
     have hx' : (x : ℂ) ≠ 0 := ofReal_ne_zero.2 hx
-    have ew : I * a / (2 * (Real.pi / 2) * x) = w x := by
-      simp only [w, hρ]
+    have ew : I * a / (2 * (Real.pi / 2) * x) = I * ρ / x := by
+      rw [hρ]
       push_cast
       field_simp
-    have e1 : exp (I * Real.pi / 4) * exp (-(I * (Real.pi / 2) * x)) = exp (-(I * θ x)) := by
+    have e1 : exp (I * Real.pi / 4) * exp (-(I * (Real.pi / 2) * x)) =
+        exp (-(I * (Real.pi / 2 * x - Real.pi / 4))) := by
       rw [← Complex.exp_add]
-      simp only [θ]
       ring_nf
-    have e2 : exp (-(I * Real.pi / 4)) * exp (I * (Real.pi / 2) * x) = exp (I * θ x) := by
+    have e2 : exp (-(I * Real.pi / 4)) * exp (I * (Real.pi / 2) * x) =
+        exp (I * (Real.pi / 2 * x - Real.pi / 4)) := by
       rw [← Complex.exp_add]
-      simp only [θ]
       ring_nf
     rw [hq, hκ x hx', ew, hp, hm]
     congr 1
-    simp only [G, ← e1, ← e2]
+    simp only [cosSum, ← e1, ← e2]
     ring
   have key : ∀ x : ℝ, 1 ≤ |x| →
       |q x - 2 * r * Real.cos (Real.pi * x / 2 - Real.pi / 4)| ≤
@@ -166,119 +329,12 @@ theorem exists_cosLike_of_kappa_cond (ha : 0 < a) (hf : Differentiable ℂ f) (h
     have hx0 : x ≠ 0 := by
       rintro rfl
       norm_num at hx
-    have hx' : (x : ℂ) ≠ 0 := ofReal_ne_zero.2 hx0
-    have hxpos : 0 < |x| := one_pos.trans_le hx
-    set t : ℝ := Real.pi * x / 2 - Real.pi / 4 with ht
-    have hθ : θ x = t := by
-      simp only [θ, ht]
-      push_cast
-      ring
-    have n1 : ‖exp (-(I * θ x))‖ = 1 := by
-      rw [hθ, show -(I * (t : ℂ)) = I * ((-t : ℝ) : ℂ) by push_cast; ring, norm_exp_I_mul_ofReal]
-    have n2 : ‖exp (I * θ x)‖ = 1 := by rw [hθ, norm_exp_I_mul_ofReal]
-    have nw : ‖w x‖ = ρ / |x| := by
-      simp [w, abs_of_pos hρ0]
-    have hwρ : ‖w x‖ ≤ ρ := nw ▸ div_le_self hρ0.le hx
-    have f1 := hlip _ hwρ
-    have f2 := hlip (-w x) (by rwa [norm_neg])
-    rw [norm_neg] at f2
-    have d1 := hM (w x) (by simpa using hwρ)
-    have d2 := hM (-w x) (by simpa using hwρ)
-    have ecos : exp (-(I * θ x)) + exp (I * θ x) = 2 * Real.cos t := by
-      rw [hθ, ofReal_cos, Complex.two_cos, add_comm, neg_mul, mul_comm I]
-    have esin : -(I * (Real.pi / 2)) * exp (-(I * θ x)) + I * (Real.pi / 2) * exp (I * θ x) =
-        -(Real.pi * Real.sin t) := by
-      have h := Complex.two_sin (t : ℂ)
-      rw [neg_mul] at h
-      rw [hθ, ofReal_sin, mul_comm I (t : ℂ)]
-      linear_combination (Real.pi / 2 : ℂ) * h
-    constructor
-    · have e : q x - 2 * r * Real.cos t = (G x - r * (2 * Real.cos t)).re := by
-        rw [sub_re, ← hG x hx0]
-        congr 1
-        rw [show (r : ℂ) * (2 * Real.cos t) = ((2 * r * Real.cos t : ℝ) : ℂ) by push_cast; ring,
-          ofReal_re]
-      have e' : G x - r * (2 * Real.cos t) =
-          r * (exp (-(I * θ x)) * (f (w x) - 1) + exp (I * θ x) * (f (-w x) - 1)) := by
-        rw [← ecos]
-        simp only [G]
-        ring
-      rw [e]
-      refine (abs_re_le_norm _).trans ?_
-      rw [e', norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_div_assoc]
-      refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg r)
-      refine (norm_add_le _ _).trans ?_
-      rw [norm_mul, norm_mul, n1, n2, one_mul, one_mul]
-      refine (add_le_add f1 f2).trans ?_
-      rw [nw]
-      have : 0 ≤ Real.pi * M * ρ / |x| := by positivity
-      have e2 : (Real.pi * M + 2 * M + 2 * M) * ρ / |x| =
-          Real.pi * M * ρ / |x| + 2 * M * (ρ / |x|) + (M * (ρ / |x|) + M * (ρ / |x|)) := by ring
-      have : 0 ≤ 2 * M * (ρ / |x|) := by positivity
-      linarith
-    · set w' : ℂ := -(I * ρ) / (x : ℂ) ^ 2 with hw'
-      have hw : HasDerivAt w w' x := by
-        have := (hasDerivAt_inv hx').const_mul (I * ρ)
-        refine this.congr_deriv ?_
-        rw [hw']
-        ring
-      have hθ' : HasDerivAt θ (Real.pi / 2) x := by
-        have := ((hasDerivAt_id (x : ℂ)).const_mul (Real.pi / 2 : ℂ)).sub_const (Real.pi / 4 : ℂ)
-        rwa [mul_one] at this
-      have h1 := ((hθ'.const_mul I).neg.cexp).mul ((hf (w x)).hasDerivAt.comp (x : ℂ) hw)
-      have h2 := ((hθ'.const_mul I).cexp).mul ((hf (-w x)).hasDerivAt.comp (x : ℂ) hw.neg)
-      have hD := ((h1.add h2).const_mul (r : ℂ)).real_of_complex
-      refine ⟨_, hD.congr_of_eventuallyEq ?_, ?_⟩
-      · filter_upwards [isOpen_ne.mem_nhds hx0] with y hy
-        exact hG y hy
-      set D : ℂ := (r : ℂ) *
-        (exp (-(I * θ x)) * -(I * (Real.pi / 2)) * f (w x) +
-            exp (-(I * θ x)) * (deriv f (w x) * w') +
-          (exp (I * θ x) * (I * (Real.pi / 2)) * f (-w x) +
-            exp (I * θ x) * (deriv f (-w x) * -w'))) with hD'
-      change |D.re + Real.pi * r * Real.sin t| ≤ _
-      have e : D.re + Real.pi * r * Real.sin t = (D + (Real.pi * r * Real.sin t : ℝ)).re := by
-        rw [add_re, ofReal_re]
-      have e' : D + (Real.pi * r * Real.sin t : ℝ) = r *
-          (-(I * (Real.pi / 2)) * (exp (-(I * θ x)) * (f (w x) - 1)) +
-            I * (Real.pi / 2) * (exp (I * θ x) * (f (-w x) - 1)) +
-            (exp (-(I * θ x)) * (deriv f (w x) * w') +
-              exp (I * θ x) * (deriv f (-w x) * -w'))) := by
-        rw [hD']
-        push_cast [-ofReal_sin] at esin ⊢
-        linear_combination (r : ℂ) * esin
-      have nw' : ‖w'‖ ≤ ρ / |x| := by
-        have : ‖w'‖ = ρ / |x| ^ 2 := by
-          simp [hw', abs_of_pos hρ0]
-        rw [this]
-        exact div_le_div_of_nonneg_left hρ0.le hxpos (le_self_pow₀ hx two_ne_zero)
-      have nI : ‖I * (Real.pi / 2 : ℂ)‖ = Real.pi / 2 := by
-        simp [abs_of_pos Real.pi_pos]
-      rw [e]
-      refine (abs_re_le_norm _).trans ?_
-      rw [e', norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_div_assoc]
-      refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg r)
-      have b1 : ‖-(I * (Real.pi / 2)) * (exp (-(I * θ x)) * (f (w x) - 1))‖ ≤
-          Real.pi / 2 * (M * (ρ / |x|)) := by
-        rw [norm_mul, norm_neg, nI, norm_mul, n1, one_mul]
-        exact mul_le_mul_of_nonneg_left (nw ▸ f1) (by positivity)
-      have b2 : ‖I * (Real.pi / 2) * (exp (I * θ x) * (f (-w x) - 1))‖ ≤
-          Real.pi / 2 * (M * (ρ / |x|)) := by
-        rw [norm_mul, nI, norm_mul, n2, one_mul]
-        exact mul_le_mul_of_nonneg_left (nw ▸ f2) (by positivity)
-      have b3 : ‖exp (-(I * θ x)) * (deriv f (w x) * w')‖ ≤ M * (ρ / |x|) := by
-        rw [norm_mul, n1, one_mul, norm_mul]
-        exact mul_le_mul d1 nw' (norm_nonneg _) hM0
-      have b4 : ‖exp (I * θ x) * (deriv f (-w x) * -w')‖ ≤ M * (ρ / |x|) := by
-        rw [norm_mul, n2, one_mul, norm_mul, norm_neg]
-        exact mul_le_mul d2 nw' (norm_nonneg _) hM0
-      refine (norm_add_le _ _).trans ((add_le_add ((norm_add_le _ _).trans (add_le_add b1 b2))
-        ((norm_add_le _ _).trans (add_le_add b3 b4))).trans ?_)
-      have e2 : (Real.pi * M + 2 * M + 2 * M) * ρ / |x| =
-          Real.pi / 2 * (M * (ρ / |x|)) + Real.pi / 2 * (M * (ρ / |x|)) +
-            (M * (ρ / |x|) + M * (ρ / |x|)) + 2 * M * (ρ / |x|) := by ring
-      have : 0 ≤ 2 * M * (ρ / |x|) := by positivity
-      linarith
+    refine ⟨hG x hx0 ▸ abs_re_cosSum_sub_le hρ0 hM0 hlip hx, ?_⟩
+    obtain ⟨d, hd, hdb⟩ := exists_hasDerivAt_re_cosSum (r := r) hρ0 hM0 hf
+      (fun w hw ↦ hM w (by simpa using hw)) hlip hx
+    refine ⟨d, hd.congr_of_eventuallyEq ?_, hdb⟩
+    filter_upwards [isOpen_ne.mem_nhds hx0] with y hy
+    exact hG y hy
   constructor
   · intro x hx
     have hx' : |x| = x := abs_of_pos (one_pos.trans_le hx)

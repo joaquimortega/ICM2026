@@ -11,6 +11,21 @@ public import HBFunction.Kappa.Condition
 
 /-!
 # The condition that determines `𝒞₁` and `L_τ(1)`
+
+Section 5.3 of the survey. If the constants of the functional equation of an eigenfunction `f` of
+`𝓛_{a,b}` with real simple zeros satisfy `κ₊ e^{iπ/4} + κ₋ e^{-iπ/4} = 0`, then
+`ab = π/(4 𝒞₁)` and `f` is a multiple of `Φ(2bz/π)` (`kappa_condition`); `Φ` satisfies the
+condition (`kappa_condition_twistedProd`). The condition is written in terms of the density of the
+Fourier transform of `f` (`kappa_condition_iff_density`) and of its Legendre coefficients
+(`kappa_condition_iff_series`).
+
+The proofs are Section M13 of the blueprint. `kappa_condition` is reduced by a dilation to
+`b = π/2`, `f(0) = 1`, where the helper files in `HBFunction/Kappa/` give `a = 1/(2 𝒞₁)`.
+
+## Implementation notes
+
+* NOTEBOOK: the survey says that the condition is equivalent to `ab = π/(4 𝒞₁)`; only one
+  implication is true.
 -/
 
 @[expose] public section
@@ -207,7 +222,8 @@ private theorem kappa_condition_normalized (hφ : IsExtremal 1 φ) (hτ : IsZero
 real and simple. If the constants of its functional equation satisfy
 `κ₊ e^{iπ/4} + κ₋ e^{-iπ/4} = 0`, then `ab = π/(4 𝒞₁)`, the eigenvalue is `-L_τ(1)/(2 𝒞₁)`, and `f`
 is a multiple of `Φ(2bz/π)`. The papers say that the condition is equivalent to `ab = π/(4 𝒞₁)`;
-the converse is not true: see the notebook. -/
+the converse is not true: see the notebook. The hypothesis `deriv f z ≠ 0` follows from the
+others, by `IsEigenfunction.quadratic`; the survey assumes it and it is kept. -/
 theorem kappa_condition (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) {a b : ℝ} (ha : 0 < a)
     (hb : 0 < b) {ev : ℂ} {f : ℂ → ℂ} (hf : IsEigenfunction a b ev f)
     (hz : ∀ z, f z = 0 → z.im = 0 ∧ deriv f z ≠ 0) {κp κm : ℂ}
@@ -308,16 +324,17 @@ theorem kappa_condition_twistedProd (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ 
   rw [e.1, e.2]
   exact cond_exp _
 
-/-- The condition in terms of the density: if `f(z) = ∫_{-1}^{1} g(ξ) e^{iξz} dξ` with `g` of class
-`C²`, then the condition is `g(1) = i g(-1)`. The Fourier transform of `f` is `2π g`. -/
-theorem kappa_condition_iff_density {a : ℂ} (ha : a ≠ 0) {ev : ℂ} {f : ℂ → ℂ} {g : ℝ → ℂ}
-    (hf : IsEigenfunction a 1 ev f) (hg : ContDiffOn ℝ 2 g (Icc (-1) 1))
-    (hfg : ∀ z, f z = ∫ ξ in (-1 : ℝ)..1, g ξ * exp (I * ξ * z)) {κp κm : ℂ}
-    (hκ : ∀ z : ℂ, z ≠ 0 →
-      z * exp (a / (2 * z)) * f z = κp * exp (-(I * z)) * f (I * a / (2 * z)) +
-        κm * exp (I * z) * f (-(I * a / (2 * z)))) :
-    κp * exp (I * Real.pi / 4) + κm * exp (-(I * Real.pi / 4)) = 0 ↔ g 1 = I * g (-1) := by
-  have h0 : f 0 ≠ 0 := hf.apply_zero_ne_zero ha
+/-- On the real line `e^{ix}` and `e^{-ix}` have modulus `1`. -/
+private theorem norm_exp_I_mul_and_neg (x : ℝ) : ‖exp (I * x)‖ = 1 ∧ ‖exp (-(I * x))‖ = 1 := by
+  refine ⟨norm_exp_I_mul_ofReal x, ?_⟩
+  rw [show -(I * x) = I * ((-x : ℝ) : ℂ) by push_cast; ring, norm_exp_I_mul_ofReal]
+
+/-- The behaviour of `x f(x)` at `+∞` from a density of class `C²` of `f`. -/
+private theorem tendsto_mul_sub_of_density {f : ℂ → ℂ} {g : ℝ → ℂ}
+    (hg : ContDiffOn ℝ 2 g (Icc (-1) 1))
+    (hfg : ∀ z, f z = ∫ ξ in (-1 : ℝ)..1, g ξ * exp (I * ξ * z)) :
+    Tendsto (fun x : ℝ ↦ x * f x - (-I * (g 1 * exp (I * x) - g (-1) * exp (-(I * x)))))
+      atTop (𝓝 0) := by
   have hI : UniqueDiffOn ℝ (Icc (-1 : ℝ) 1) := uniqueDiffOn_Icc (by norm_num)
   have hg1 : ContDiffOn ℝ 1 (derivWithin g (Icc (-1) 1)) (Icc (-1) 1) :=
     hg.derivWithin hI (by norm_num)
@@ -326,29 +343,24 @@ theorem kappa_condition_iff_density {a : ℂ} (ha : a ≠ 0) {ev : ℂ} {f : ℂ
     (hu ξ (Ioo_subset_Icc_self hξ)).hasDerivWithinAt.hasDerivAt (Icc_mem_nhds hξ.1 hξ.2)
   have hJ := tendsto_integral_exp hg1.continuousOn
     (hg1.continuousOn_derivWithin hI le_rfl) (hderiv (hg1.differentiableOn one_ne_zero))
-  have hexp : ∀ x : ℝ, ‖exp (I * x)‖ = 1 ∧ ‖exp (-(I * x))‖ = 1 := fun x ↦ by
-    refine ⟨norm_exp_I_mul_ofReal x, ?_⟩
-    rw [show -(I * x) = I * ((-x : ℝ) : ℂ) by push_cast; ring, norm_exp_I_mul_ofReal]
-  -- the behaviour of `x f x` from the density
-  have h1 : Tendsto (fun x : ℝ ↦ x * f x -
-      (-I * (g 1 * exp (I * x) - g (-1) * exp (-(I * x))))) atTop (𝓝 0) := by
-    have := hJ.const_mul I
-    rw [mul_zero] at this
-    refine this.congr fun x ↦ ?_
-    have h := mul_integral_exp hg.continuousOn hg1.continuousOn
-      (hderiv (hg.differentiableOn two_ne_zero)) x
-    rw [← hfg] at h
-    linear_combination I * h - (x * f x) * I_sq
-  have hbd : IsBoundedUnder (· ≤ ·) atTop (norm ∘ fun x : ℝ ↦ (x : ℂ) * f x) := by
-    refine isBoundedUnder_of_eventually_le (a := ‖g 1‖ + ‖g (-1)‖ + 1) ?_
-    filter_upwards [(Metric.tendsto_nhds.1 h1) 1 one_pos] with x hx
-    rw [dist_zero_right] at hx
-    refine (norm_le_norm_add_norm_sub' _
-      (-I * (g 1 * exp (I * x) - g (-1) * exp (-(I * x))))).trans (add_le_add ?_ hx.le)
-    rw [norm_mul, norm_neg, norm_I, one_mul]
-    refine (norm_sub_le _ _).trans_eq ?_
-    rw [norm_mul, norm_mul, (hexp x).1, (hexp x).2, mul_one, mul_one]
-  -- the behaviour of `x f x` from the functional equation
+  have := hJ.const_mul I
+  rw [mul_zero] at this
+  refine this.congr fun x ↦ ?_
+  have h := mul_integral_exp hg.continuousOn hg1.continuousOn
+    (hderiv (hg.differentiableOn two_ne_zero)) x
+  rw [← hfg] at h
+  linear_combination I * h - (x * f x) * I_sq
+
+/-- The behaviour of `x f(x)` at `+∞` from the functional equation, if `x f(x)` is bounded. -/
+private theorem tendsto_mul_sub_of_functionalEq {a : ℂ} {f : ℂ → ℂ} (hf : Continuous f)
+    {κp κm : ℂ}
+    (hκ : ∀ z : ℂ, z ≠ 0 →
+      z * exp (a / (2 * z)) * f z = κp * exp (-(I * z)) * f (I * a / (2 * z)) +
+        κm * exp (I * z) * f (-(I * a / (2 * z))))
+    (hbd : IsBoundedUnder (· ≤ ·) atTop (norm ∘ fun x : ℝ ↦ (x : ℂ) * f x)) :
+    Tendsto (fun x : ℝ ↦ x * f x - f 0 * (κp * exp (-(I * x)) + κm * exp (I * x)))
+      atTop (𝓝 0) := by
+  have hexp := norm_exp_I_mul_and_neg
   have hinv : Tendsto (fun x : ℝ ↦ ((x : ℂ))⁻¹) atTop (𝓝 0) := by
     have := (continuous_ofReal.tendsto 0).comp (tendsto_inv_atTop_zero (𝕜 := ℝ))
     simpa [Function.comp_def] using this
@@ -365,23 +377,44 @@ theorem kappa_condition_iff_density {a : ℂ} (ha : a ≠ 0) {ev : ℂ} {f : ℂ
   have hsmall : ∀ {v : ℝ → ℂ}, Tendsto v atTop (𝓝 0) → ∀ e : ℝ → ℂ, (∀ x, ‖e x‖ = 1) →
       Tendsto (fun x ↦ e x * v x) atTop (𝓝 0) := fun hv e he ↦
     squeeze_zero_norm (fun x ↦ by rw [norm_mul, he, one_mul]) (by simpa using hv.norm)
-  have h2 : Tendsto (fun x : ℝ ↦ x * f x -
-      f 0 * (κp * exp (-(I * x)) + κm * exp (I * x))) atTop (𝓝 0) := by
-    have hp : Tendsto (fun x : ℝ ↦ f (I * a / (2 * x)) - f 0) atTop (𝓝 0) := by
-      simpa using ((hf.1.continuous.tendsto 0).comp hw).sub_const (f 0)
-    have hm : Tendsto (fun x : ℝ ↦ f (-(I * a / (2 * x))) - f 0) atTop (𝓝 0) := by
-      have hw' := hw.neg
-      rw [neg_zero] at hw'
-      simpa using ((hf.1.continuous.tendsto 0).comp hw').sub_const (f 0)
-    have hA := (hsmall hp _ fun x ↦ (hexp x).2).const_mul κp
-    have hB := (hsmall hm _ fun x ↦ (hexp x).1).const_mul κm
-    have hC := he.zero_mul_isBoundedUnder_le hbd
-    have := (hA.add hB).sub hC
-    simp only [mul_zero, add_zero, sub_zero] at this
-    refine this.congr' ?_
-    filter_upwards [eventually_ne_atTop 0] with x hx
-    have h := hκ x (ofReal_ne_zero.2 hx)
-    linear_combination -h
+  have hp : Tendsto (fun x : ℝ ↦ f (I * a / (2 * x)) - f 0) atTop (𝓝 0) := by
+    simpa using ((hf.tendsto 0).comp hw).sub_const (f 0)
+  have hm : Tendsto (fun x : ℝ ↦ f (-(I * a / (2 * x))) - f 0) atTop (𝓝 0) := by
+    have hw' := hw.neg
+    rw [neg_zero] at hw'
+    simpa using ((hf.tendsto 0).comp hw').sub_const (f 0)
+  have hA := (hsmall hp _ fun x ↦ (hexp x).2).const_mul κp
+  have hB := (hsmall hm _ fun x ↦ (hexp x).1).const_mul κm
+  have hC := he.zero_mul_isBoundedUnder_le hbd
+  have := (hA.add hB).sub hC
+  simp only [mul_zero, add_zero, sub_zero] at this
+  refine this.congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with x hx
+  have h := hκ x (ofReal_ne_zero.2 hx)
+  linear_combination -h
+
+/-- The condition in terms of the density: if `f(z) = ∫_{-1}^{1} g(ξ) e^{iξz} dξ` with `g` of class
+`C²`, then the condition is `g(1) = i g(-1)`. The Fourier transform of `f` is `2π g`. -/
+theorem kappa_condition_iff_density {a : ℂ} (ha : a ≠ 0) {ev : ℂ} {f : ℂ → ℂ} {g : ℝ → ℂ}
+    (hf : IsEigenfunction a 1 ev f) (hg : ContDiffOn ℝ 2 g (Icc (-1) 1))
+    (hfg : ∀ z, f z = ∫ ξ in (-1 : ℝ)..1, g ξ * exp (I * ξ * z)) {κp κm : ℂ}
+    (hκ : ∀ z : ℂ, z ≠ 0 →
+      z * exp (a / (2 * z)) * f z = κp * exp (-(I * z)) * f (I * a / (2 * z)) +
+        κm * exp (I * z) * f (-(I * a / (2 * z)))) :
+    κp * exp (I * Real.pi / 4) + κm * exp (-(I * Real.pi / 4)) = 0 ↔ g 1 = I * g (-1) := by
+  have h0 : f 0 ≠ 0 := hf.apply_zero_ne_zero ha
+  have hexp := norm_exp_I_mul_and_neg
+  have h1 := tendsto_mul_sub_of_density hg hfg
+  have hbd : IsBoundedUnder (· ≤ ·) atTop (norm ∘ fun x : ℝ ↦ (x : ℂ) * f x) := by
+    refine isBoundedUnder_of_eventually_le (a := ‖g 1‖ + ‖g (-1)‖ + 1) ?_
+    filter_upwards [(Metric.tendsto_nhds.1 h1) 1 one_pos] with x hx
+    rw [dist_zero_right] at hx
+    refine (norm_le_norm_add_norm_sub' _
+      (-I * (g 1 * exp (I * x) - g (-1) * exp (-(I * x))))).trans (add_le_add ?_ hx.le)
+    rw [norm_mul, norm_neg, norm_I, one_mul]
+    refine (norm_sub_le _ _).trans_eq ?_
+    rw [norm_mul, norm_mul, (hexp x).1, (hexp x).2, mul_one, mul_one]
+  have h2 := tendsto_mul_sub_of_functionalEq hf.1.continuous hκ hbd
   have h3 := h2.sub h1
   rw [sub_zero] at h3
   obtain ⟨hA, hB⟩ := eq_zero_of_tendsto_exp (A := -I * g 1 - f 0 * κm)

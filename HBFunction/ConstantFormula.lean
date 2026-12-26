@@ -366,7 +366,7 @@ private theorem hasSum_kern_pairs (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ
         1 / (4 * C₁) * (1 - ((zeroProd τ (I * y))⁻¹).re)) := by
   refine hs.hasSum_iff_tendsto_nat.2 ?_
   have h1 := (hasSum_kern_nodes hy).sub (hasSum_kern_zeros hφ hτ hy)
-  rw [hasSum_conditional_nat_iff] at h1
+  rw [TauCeti.hasSum_conditional_nat_iff] at h1
   refine (h1.comp (tendsto_id.const_mul_atTop' two_pos)).congr fun M ↦ ?_
   simp only [Function.comp_apply, id_eq]
   induction M with

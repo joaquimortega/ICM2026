@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import HBFunction.Defs
+public import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 public import HormanderBernhardsson.Product
 
 /-!
@@ -37,16 +38,6 @@ open PointEval HB
 
 namespace HBFunction
 
-/-- Convergence of a product in the order of `ℕ` is convergence of the partial products. -/
-@[to_additive /-- Convergence of a series in the order of `ℕ` is convergence of the partial
-sums. -/]
-theorem hasProd_conditional_nat_iff {α : Type*} [CommMonoid α] [TopologicalSpace α]
-    {f : ℕ → α} {a : α} :
-    HasProd f a (conditional ℕ) ↔
-      Tendsto (fun N ↦ ∏ n ∈ Finset.range N, f n) atTop (𝓝 a) := by
-  rw [HasProd, conditional_filter_eq_map_range, tendsto_map'_iff]
-  rfl
-
 /-- If the product of the pairs `f (2j) * f (2j+1)` is `a` and `f n → 1`, then the product of the
 `f n` in the order of `ℕ` is `a`. -/
 @[to_additive /-- If the sum of the pairs `f (2j) + f (2j+1)` is `a` and `f n → 0`, then the sum of
@@ -68,7 +59,7 @@ theorem hasProd_conditional_of_pairs {α : Type*} [CommMonoid α] [TopologicalSp
     have h3 := h1.mul (hf.comp (tendsto_id.const_mul_atTop' (two_pos (α := ℕ))))
     rw [mul_one] at h3
     simpa only [Finset.prod_range_succ, Function.comp_def, id_eq] using h3
-  rw [hasProd_conditional_nat_iff, tendsto_def]
+  rw [TauCeti.hasProd_conditional_nat_iff, tendsto_def]
   intro U hU
   obtain ⟨N₁, hN₁⟩ := mem_atTop_sets.1 (h1 hU)
   obtain ⟨N₂, hN₂⟩ := mem_atTop_sets.1 (h2 hU)
@@ -474,8 +465,8 @@ lemma IsAdmissible.hasProd_zeroProd (ht : IsAdmissible t) (z : ℂ) :
 theorem IsAdmissible.zeroProd_eq (ht : IsAdmissible t) (z : ℂ) :
     zeroProd t z = twistedProd t z * twistedProd t (-z) := by
   refine tendsto_nhds_unique (ht.hasProd_zeroProd z).tendsto_prod_nat ?_
-  have h := (hasProd_conditional_nat_iff.1 (ht.hasProd_twistedProd z)).mul
-    (hasProd_conditional_nat_iff.1 (ht.hasProd_twistedProd (-z)))
+  have h := (TauCeti.hasProd_conditional_nat_iff.1 (ht.hasProd_twistedProd z)).mul
+    (TauCeti.hasProd_conditional_nat_iff.1 (ht.hasProd_twistedProd (-z)))
   refine h.congr fun N ↦ ?_
   rw [← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun n _ ↦ ?_

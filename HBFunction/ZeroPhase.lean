@@ -283,10 +283,10 @@ theorem exp_phase (hφ : IsExtremal 1 φ) (hτ : IsZeroSeq φ τ) {z : ℂ} (hz 
   have hprod : ∀ x : ℂ, Tendsto (fun N ↦ ∏ n ∈ Finset.range N, (1 + (-1) ^ (n + 1) * x / τ n))
       atTop (𝓝 (twistedProd τ x)) := by
     intro x
-    exact hasProd_conditional_nat_iff.1 (ht.hasProd_twistedProd x)
+    exact TauCeti.hasProd_conditional_nat_iff.1 (ht.hasProd_twistedProd x)
   have hsum : Tendsto (fun N ↦ ∑ n ∈ Finset.range N,
       (-1) ^ n * arctan (1 / (invConst * z * τ n))) atTop (𝓝 (phaseSum τ z)) := by
-    exact hasSum_conditional_nat_iff.1 (hasSum_phaseSum hτ _)
+    exact TauCeti.hasSum_conditional_nat_iff.1 (hasSum_phaseSum hτ _)
   have hfac : ∀ n, exp (2 * I * ((-1) ^ n * arctan (1 / (invConst * z * τ n)))) =
       (1 + (-1) ^ (n + 1) * -ζ / τ n) / (1 + (-1) ^ (n + 1) * ζ / τ n) := by
     intro n

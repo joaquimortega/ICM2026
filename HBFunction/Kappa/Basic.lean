@@ -8,7 +8,6 @@ module
 public import HBFunction.EntireQuotient
 public import Mathlib.Analysis.Complex.Liouville
 public import Mathlib.Analysis.Complex.TaylorSeries
-public import Mathlib.Analysis.Complex.RemovableSingularity
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
@@ -16,6 +15,14 @@ public import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
 # Auxiliary lemmas for the condition on `κ_±`
+
+General facts used in the proof of `kappa_condition` (Section M13 of the blueprint):
+
+* functions with simple zeros and the finite products `∏ (1 - z² / c_i²)`; two entire functions
+  with the same simple zeros differ by an entire factor without zeros;
+* an entire function without zeros and of polynomial growth on the circles `|z| = N` is constant;
+* the zeros of real functions that behave like `2 r cos (π x / 2 + φ)` with their derivatives
+  (`CosLike`).
 -/
 
 @[expose] public section
@@ -42,12 +49,15 @@ theorem SimpleZeros.mul {f g : ℂ → ℂ} (hf : SimpleZeros f) (hg : SimpleZer
 /-- The finite product `∏ (1 - z² / c_i²)`. -/
 noncomputable def evenPoly {k : ℕ} (c : Fin k → ℝ) (z : ℂ) : ℂ := ∏ i, (1 - z ^ 2 / (c i : ℂ) ^ 2)
 
+/-- `∏ (1 - z² / c_i²)` is entire. -/
 theorem differentiable_evenPoly {k : ℕ} (c : Fin k → ℝ) : Differentiable ℂ (evenPoly c) := by
   unfold evenPoly
   fun_prop
 
+/-- The value of `∏ (1 - z² / c_i²)` at `0` is `1`. -/
 theorem evenPoly_zero {k : ℕ} (c : Fin k → ℝ) : evenPoly c 0 = 1 := by simp [evenPoly]
 
+/-- The zeros of `∏ (1 - z² / c_i²)` are the points `±c_i`. -/
 theorem evenPoly_eq_zero_iff {k : ℕ} {c : Fin k → ℝ} (hc : ∀ i, 0 < c i) (z : ℂ) :
     evenPoly c z = 0 ↔ ∃ i, z = c i ∨ z = -c i := by
   rw [evenPoly, Finset.prod_eq_zero_iff]
@@ -56,6 +66,7 @@ theorem evenPoly_eq_zero_iff {k : ℕ} {c : Fin k → ℝ} (hc : ∀ i, 0 < c i)
   have hci : (c i : ℂ) ^ 2 ≠ 0 := pow_ne_zero 2 (ofReal_ne_zero.2 (hc i).ne')
   rw [sub_eq_zero, eq_comm, div_eq_one_iff_eq hci, sq_eq_sq_iff_eq_or_eq_neg]
 
+/-- The zeros of `∏ (1 - z² / c_i²)` are simple if the `c_i > 0` are distinct. -/
 theorem simpleZeros_evenPoly {k : ℕ} {c : Fin k → ℝ} (hc : ∀ i, 0 < c i)
     (hinj : Function.Injective c) : SimpleZeros (evenPoly c) := by
   have hfac : ∀ i, SimpleZeros fun z : ℂ ↦ 1 - z ^ 2 / (c i : ℂ) ^ 2 := by
@@ -156,19 +167,14 @@ def CosLike (h : ℝ → ℝ) (r φ C : ℝ) : Prop :=
     ∃ d : ℝ, HasDerivAt h d x ∧ |d + Real.pi * r * Real.sin (Real.pi * x / 2 + φ)| ≤ C / x
 
 private theorem le_abs_sin_half {δ : ℝ} (hδ : |δ| ≤ 1) : |δ| ≤ |Real.sin (Real.pi * δ / 2)| := by
-  have key : ∀ t : ℝ, 0 ≤ t → t ≤ 1 → t ≤ Real.sin (Real.pi * t / 2) := by
-    intro t h0 h1
-    have := Real.mul_le_sin (x := Real.pi * t / 2) (by positivity)
-      (by nlinarith [Real.pi_pos])
-    refine le_of_eq_of_le ?_ this
+  have hx : |Real.pi * δ / 2| = Real.pi * |δ| / 2 := by
+    rw [abs_div, abs_mul, abs_of_pos Real.pi_pos, abs_two]
+  have hπ := Real.pi_pos
+  have h := Real.mul_abs_le_abs_sin (x := Real.pi * δ / 2) (by rw [hx]; nlinarith)
+  have e : 2 / Real.pi * |Real.pi * δ / 2| = |δ| := by
+    rw [hx]
     field_simp
-  rcases le_total 0 δ with h | h
-  · rw [abs_of_nonneg h] at hδ ⊢
-    exact (key δ h hδ).trans (le_abs_self _)
-  · rw [abs_of_nonpos h] at hδ ⊢
-    refine (key (-δ) (by linarith) hδ).trans ?_
-    rw [mul_neg, neg_div, Real.sin_neg]
-    exact neg_le_abs _
+  rwa [e] at h
 
 private theorem half_le_cos_half {δ : ℝ} (hδ : |δ| ≤ 1 / 2) :
     1 / 2 ≤ Real.cos (Real.pi * δ / 2) := by
@@ -179,6 +185,126 @@ private theorem half_le_cos_half {δ : ℝ} (hδ : |δ| ≤ 1 / 2) :
   refine Real.cos_le_cos_of_nonneg_of_le_pi (by positivity) ?_ ?_
   · linarith [Real.pi_pos]
   · nlinarith [Real.pi_pos]
+
+/-- A zero in `[N, N + 1]` of a function that behaves like a cosine with phase `φ` is within
+`O(1/N)` of `N + 1/2`. -/
+private lemma abs_sub_le_of_cosLike_eq_zero {h : ℝ → ℝ} {r C φ : ℝ} (hr : r ≠ 0)
+    (hcos : CosLike h r φ C) {N : ℕ}
+    (hphase : ∀ δ : ℝ,
+      |Real.cos (Real.pi * (N + 1 / 2 + δ) / 2 + φ)| = |Real.sin (Real.pi * δ / 2)|)
+    {x : ℝ} (hx : x ∈ Icc (N : ℝ) (N + 1)) (hx1 : 1 ≤ x) (h0 : h x = 0) :
+    |x - (N + 1 / 2)| ≤ C / (2 * |r|) / x := by
+  have : 0 < |r| := abs_pos.2 hr
+  have hb := (hcos x hx1).1
+  rw [h0, zero_sub, abs_neg, abs_mul, abs_mul, abs_two] at hb
+  have hx' : x = N + 1 / 2 + (x - (N + 1 / 2)) := by ring
+  rw [hx', hphase, ← hx'] at hb
+  have hδ : |x - (N + 1 / 2)| ≤ 1 := by
+    rw [abs_le]
+    constructor <;> linarith [hx.1, hx.2]
+  have := (mul_le_mul_of_nonneg_left (le_abs_sin_half hδ)
+    (by positivity : 0 ≤ 2 * |r|)).trans hb
+  rw [div_div, mul_comm (2 * |r|), ← div_div, le_div_iff₀ (by positivity), mul_comm]
+  exact this
+
+/-- A function that behaves like a cosine in the opposite phase has no zero in `[N, N + 1]`. -/
+private lemma ne_zero_of_cosLike_opposite {h : ℝ → ℝ} {r C φ : ℝ} (hcos : CosLike h r φ C) {N : ℕ}
+    (hphase : ∀ δ : ℝ,
+      |Real.cos (Real.pi * (N + 1 / 2 + δ) / 2 + φ)| = |Real.cos (Real.pi * δ / 2)|)
+    {x : ℝ} (hx : x ∈ Icc (N : ℝ) (N + 1)) (hx1 : 1 ≤ x) (hsmall : C / x < |r| / 2) :
+    h x ≠ 0 := by
+  intro h0
+  have hb := (hcos x hx1).1
+  rw [h0, zero_sub, abs_neg, abs_mul, abs_mul, abs_two] at hb
+  have hx' : x = N + 1 / 2 + (x - (N + 1 / 2)) := by ring
+  rw [hx', hphase, ← hx'] at hb
+  have hδ : |x - (N + 1 / 2)| ≤ 1 / 2 := by
+    rw [abs_le]
+    constructor <;> linarith [hx.1, hx.2]
+  have h1 := (half_le_cos_half hδ).trans (le_abs_self _)
+  have := (mul_le_mul_of_nonneg_left h1 (by positivity : 0 ≤ 2 * |r|)).trans hb
+  linarith [abs_nonneg r]
+
+/-- For large `N` a function that behaves like a cosine changes sign on `[N, N + 1]`. -/
+private lemma mul_neg_of_cosLike {h : ℝ → ℝ} {r C φ : ℝ} (hr : r ≠ 0) (hcos : CosLike h r φ C)
+    {N : ℕ}
+    (hphase : ∀ δ : ℝ,
+      |Real.cos (Real.pi * (N + 1 / 2 + δ) / 2 + φ)| = |Real.sin (Real.pi * δ / 2)|)
+    (hsmall : ∀ x : ℝ, N ≤ x → 1 ≤ x ∧ C / x < |r| / 2) : h N * h (N + 1) < 0 := by
+  have hval : ∀ δ : ℝ, |δ| = 1 / 2 → ∀ x : ℝ, x = N + 1 / 2 + δ → N ≤ x →
+      |h x - 2 * r * Real.cos (Real.pi * x / 2 + φ)| <
+        |2 * r * Real.cos (Real.pi * x / 2 + φ)| := by
+    intro δ hδ x hx hNx
+    have hs := hsmall x hNx
+    refine (hcos x hs.1).1.trans_lt (hs.2.trans_le ?_)
+    rw [abs_mul, abs_mul, abs_two, hx, hphase]
+    have := le_abs_sin_half (δ := δ) (by rw [hδ]; norm_num)
+    rw [hδ] at this
+    nlinarith [mul_le_mul_of_nonneg_left this (abs_nonneg r), abs_nonneg r]
+  have h1 := hval (-(1 / 2)) (by norm_num) N (by ring) le_rfl
+  have h2 := hval (1 / 2) (by norm_num) (N + 1) (by ring) (by linarith)
+  have hopp : Real.cos (Real.pi * (N + 1) / 2 + φ) * Real.cos (Real.pi * N / 2 + φ) < 0 := by
+    set θ := Real.pi * (N + 1 / 2) / 2 + φ with hθ
+    have e1 : Real.pi * (N + 1) / 2 + φ = θ + Real.pi / 4 := by rw [hθ]; ring
+    have e2 : Real.pi * N / 2 + φ = θ - Real.pi / 4 := by rw [hθ]; ring
+    have hθ0 : Real.cos θ = 0 := by
+      have := hphase 0
+      simpa [hθ] using this
+    have hθ1 : Real.sin θ ^ 2 = 1 := by
+      have := Real.sin_sq_add_cos_sq θ
+      rw [hθ0] at this
+      simpa using this
+    have h2' : (√2 : ℝ) ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+    rw [e1, e2, Real.cos_add, Real.cos_sub, hθ0, Real.cos_pi_div_four, Real.sin_pi_div_four]
+    nlinarith
+  have hr2 : 0 < r ^ 2 := by positivity
+  have hprod : 2 * r * Real.cos (Real.pi * N / 2 + φ) *
+      (2 * r * Real.cos (Real.pi * (N + 1) / 2 + φ)) < 0 := by
+    have := mul_neg_of_pos_of_neg hr2 hopp
+    nlinarith
+  have same : ∀ u v : ℝ, |u - v| < |v| → 0 < u * v := by
+    intro u v huv
+    have := sq_lt_sq.2 huv
+    nlinarith [sq_nonneg u]
+  have p1 := same _ _ h1
+  have p2 := same _ _ h2
+  by_contra hc
+  rw [not_lt] at hc
+  have := mul_pos p1 p2
+  nlinarith [mul_nonpos_of_nonneg_of_nonpos hc hprod.le]
+
+/-- For large `N` a function that behaves like a cosine is injective near `N + 1/2`: its
+derivative does not vanish there. -/
+private lemma injOn_of_cosLike {h : ℝ → ℝ} {r C φ : ℝ} (hr : r ≠ 0) (hcos : CosLike h r φ C)
+    {N : ℕ}
+    (hphase : ∀ δ : ℝ,
+      |Real.sin (Real.pi * (N + 1 / 2 + δ) / 2 + φ)| = |Real.cos (Real.pi * δ / 2)|)
+    (hsmall : ∀ x : ℝ, N ≤ x → 1 ≤ x ∧ C / x < |r| / 2) :
+    InjOn h (Icc (N + 1 / 4 : ℝ) (N + 3 / 4)) := by
+  have hr' : 0 < |r| := abs_pos.2 hr
+  have hsub : ∀ w ∈ Icc (N + 1 / 4 : ℝ) (N + 3 / 4), N ≤ w := fun w hw ↦ by
+    linarith [hw.1]
+  intro u hu v hv huv
+  by_contra hne
+  wlog hlt : u < v generalizing u v
+  · exact this hv hu huv.symm (Ne.symm hne) (lt_of_le_of_ne (not_lt.1 hlt) (Ne.symm hne))
+  obtain ⟨c, hc, hc0⟩ := exists_deriv_eq_zero hlt (fun w hw ↦ by
+    obtain ⟨d, hd, -⟩ := (hcos w (hsmall w ((hsub u hu).trans hw.1)).1).2
+    exact hd.continuousAt.continuousWithinAt) huv
+  have hcI : c ∈ Icc (N + 1 / 4 : ℝ) (N + 3 / 4) := ⟨hu.1.trans hc.1.le, hc.2.le.trans hv.2⟩
+  have hs := hsmall c (hsub c hcI)
+  obtain ⟨d, hd, hdb⟩ := (hcos c hs.1).2
+  rw [hd.deriv] at hc0
+  rw [hc0, zero_add, abs_mul, abs_mul, abs_of_pos Real.pi_pos] at hdb
+  have hc' : c = N + 1 / 2 + (c - (N + 1 / 2)) := by ring
+  rw [hc', hphase, ← hc'] at hdb
+  have hδ : |c - (N + 1 / 2)| ≤ 1 / 2 := by
+    rw [abs_le]
+    constructor <;> linarith [hcI.1, hcI.2]
+  have h1 := (half_le_cos_half hδ).trans (le_abs_self _)
+  have h2 := (mul_le_mul_of_nonneg_left h1 (by positivity : 0 ≤ Real.pi * |r|)).trans hdb
+  have h3 : 2 * |r| ≤ Real.pi * |r| := mul_le_mul_of_nonneg_right Real.two_le_pi hr'.le
+  linarith [hs.2]
 
 /-- The zeros of two functions that behave like cosines in opposite phases: for each large `N`
 exactly one of them vanishes, once, in `[N, N + 1)`, within `O(1/N)` of `N + 1/2`. -/
@@ -217,95 +343,19 @@ theorem exists_zeros_of_cosLike {h : ℕ → ℝ → ℝ} {r C : ℝ} {φ : ℕ 
       ∀ x ∈ Ico (N : ℝ) (N + 1), h N x = 0 ∨ h (N + 1) x = 0 ↔ x = y := by
     intro N hN
     have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (hN1.trans hN)
-    -- the zeros of `h N` in the interval
-    have hloc : ∀ x ∈ Icc (N : ℝ) (N + 1), h N x = 0 → |x - (N + 1 / 2)| ≤ C / (2 * |r|) / x := by
-      intro x hx h0
-      have hs := hsmall N hN x hx.1
-      have hb := (hcos N x hs.1).1
-      rw [h0, zero_sub, abs_neg, abs_mul, abs_mul, abs_two] at hb
-      have hx' : x = N + 1 / 2 + (x - (N + 1 / 2)) := by ring
-      rw [hx', (hphase N _).1, ← hx'] at hb
-      have hδ : |x - (N + 1 / 2)| ≤ 1 := by
-        rw [abs_le]
-        constructor <;> linarith [hx.1, hx.2]
-      have := (mul_le_mul_of_nonneg_left (le_abs_sin_half hδ)
-        (by positivity : 0 ≤ 2 * |r|)).trans hb
-      rw [div_div, mul_comm (2 * |r|), ← div_div, le_div_iff₀ (by positivity), mul_comm]
-      exact this
-    have hother : ∀ x ∈ Ico (N : ℝ) (N + 1), h (N + 1) x ≠ 0 := by
-      intro x hx h0
-      have hs := hsmall N hN x hx.1
-      have hb := (hcos (N + 1) x hs.1).1
-      rw [h0, zero_sub, abs_neg, abs_mul, abs_mul, abs_two] at hb
-      have hx' : x = N + 1 / 2 + (x - (N + 1 / 2)) := by ring
-      rw [hx', (hphase N _).2.2, ← hx'] at hb
-      have hδ : |x - (N + 1 / 2)| ≤ 1 / 2 := by
-        rw [abs_le]
-        constructor <;> linarith [hx.1, hx.2]
-      have h1 := (half_le_cos_half hδ).trans (le_abs_self _)
-      have := (mul_le_mul_of_nonneg_left h1 (by positivity : 0 ≤ 2 * |r|)).trans hb
-      linarith [hs.2.1]
-    -- the sign at the two ends
-    have hend : ∀ x ∈ Icc (N : ℝ) (N + 1), |x - (N + 1 / 2)| = 1 / 2 → h N x ≠ 0 := by
-      intro x hx he h0
-      have h1 := hloc x hx h0
-      have hs := hsmall N hN x hx.1
-      rw [he, div_div, mul_comm, ← div_div] at h1
-      have h2 : C / x / (2 * |r|) < 1 / 2 := by
-        rw [div_lt_iff₀ (by positivity)]
-        linarith [hs.2.1]
-      linarith
-    have hderiv : ∀ x : ℝ, N ≤ x → HasDerivAt (h N) (deriv (h N) x) x := by
-      intro x hx
-      obtain ⟨d, hd, -⟩ := (hcos N x (hsmall N hN x hx).1).2
-      exact hd.differentiableAt.hasDerivAt
-    have hcont : ContinuousOn (h N) (Icc (N : ℝ) (N + 1)) := fun x hx ↦
-      (hderiv x hx.1).continuousAt.continuousWithinAt
+    have hs : ∀ x : ℝ, N ≤ x → 1 ≤ x ∧ C / x < |r| / 2 := fun x hx ↦
+      ⟨(hsmall N hN x hx).1, (hsmall N hN x hx).2.1⟩
+    have hloc : ∀ x ∈ Icc (N : ℝ) (N + 1), h N x = 0 → |x - (N + 1 / 2)| ≤ C / (2 * |r|) / x :=
+      fun x hx ↦ abs_sub_le_of_cosLike_eq_zero hr (hcos N) (fun δ ↦ (hphase N δ).1) hx
+        (hs x hx.1).1
+    have hother : ∀ x ∈ Ico (N : ℝ) (N + 1), h (N + 1) x ≠ 0 := fun x hx ↦
+      ne_zero_of_cosLike_opposite (hcos (N + 1)) (fun δ ↦ (hphase N δ).2.2)
+        (Ico_subset_Icc_self hx) (hs x hx.1).1 (hs x hx.1).2
+    have hcont : ContinuousOn (h N) (Icc (N : ℝ) (N + 1)) := fun x hx ↦ by
+      obtain ⟨d, hd, -⟩ := (hcos N x (hs x hx.1).1).2
+      exact hd.continuousAt.continuousWithinAt
     -- existence
-    have hsgn : h N N * h N (N + 1) < 0 := by
-      have hval : ∀ δ : ℝ, |δ| = 1 / 2 → ∀ x : ℝ, x = N + 1 / 2 + δ → N ≤ x →
-          |h N x - 2 * r * Real.cos (Real.pi * x / 2 + φ N)| <
-            |2 * r * Real.cos (Real.pi * x / 2 + φ N)| := by
-        intro δ hδ x hx hNx
-        have hs := hsmall N hN x hNx
-        refine (hcos N x hs.1).1.trans_lt (hs.2.1.trans_le ?_)
-        rw [abs_mul, abs_mul, abs_two, hx, (hphase N δ).1]
-        have := le_abs_sin_half (δ := δ) (by rw [hδ]; norm_num)
-        rw [hδ] at this
-        nlinarith
-      have h1 := hval (-(1 / 2)) (by norm_num) N (by ring) le_rfl
-      have h2 := hval (1 / 2) (by norm_num) (N + 1) (by ring) (by linarith)
-      have hopp : Real.cos (Real.pi * (N + 1) / 2 + φ N) *
-          Real.cos (Real.pi * N / 2 + φ N) < 0 := by
-        set θ := Real.pi * (N + 1 / 2) / 2 + φ N with hθ
-        have e1 : Real.pi * (N + 1) / 2 + φ N = θ + Real.pi / 4 := by rw [hθ]; ring
-        have e2 : Real.pi * N / 2 + φ N = θ - Real.pi / 4 := by rw [hθ]; ring
-        have hθ0 : Real.cos θ = 0 := by
-          have := (hphase N 0).1
-          simpa [hθ] using this
-        have hθ1 : Real.sin θ ^ 2 = 1 := by
-          have := Real.sin_sq_add_cos_sq θ
-          rw [hθ0] at this
-          simpa using this
-        have h2' : (√2 : ℝ) ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-        rw [e1, e2, Real.cos_add, Real.cos_sub, hθ0, Real.cos_pi_div_four,
-          Real.sin_pi_div_four]
-        nlinarith
-      have hr2 : 0 < r ^ 2 := by positivity
-      have hprod : 2 * r * Real.cos (Real.pi * N / 2 + φ N) *
-          (2 * r * Real.cos (Real.pi * (N + 1) / 2 + φ N)) < 0 := by
-        have := mul_neg_of_pos_of_neg hr2 hopp
-        nlinarith
-      have same : ∀ u v : ℝ, |u - v| < |v| → 0 < u * v := by
-        intro u v huv
-        have := sq_lt_sq.2 huv
-        nlinarith [sq_nonneg u]
-      have p1 := same _ _ h1
-      have p2 := same _ _ h2
-      by_contra hc
-      rw [not_lt] at hc
-      have := mul_pos p1 p2
-      nlinarith [mul_nonpos_of_nonneg_of_nonpos hc hprod.le]
+    have hsgn := mul_neg_of_cosLike hr (hcos N) (fun δ ↦ (hphase N δ).1) hs
     have hle : (N : ℝ) ≤ N + 1 := by linarith
     obtain ⟨y, hy, hy0⟩ : ∃ y ∈ Icc (N : ℝ) (N + 1), h N y = 0 := by
       have h0 : (0 : ℝ) ∈ uIcc (h N N) (h N (N + 1)) := by
@@ -314,53 +364,27 @@ theorem exists_zeros_of_cosLike {h : ℕ → ℝ → ℝ} {r C : ℝ} {φ : ℕ 
         · exact mem_uIcc.2 (Or.inl ⟨a.le, b.le⟩)
       rw [← uIcc_of_le hle] at hcont ⊢
       exact intermediate_value_uIcc hcont h0
+    have hnear : ∀ w ∈ Icc (N : ℝ) (N + 1), h N w = 0 → w ∈ Icc (N + 1 / 4 : ℝ) (N + 3 / 4) := by
+      intro w hw hw0
+      have h1 := hloc w hw hw0
+      rw [div_div, mul_comm, ← div_div] at h1
+      have h2 : C / w / (2 * |r|) ≤ 1 / 4 := by
+        rw [div_le_iff₀ (by positivity)]
+        linarith [(hs w hw.1).2]
+      have := abs_le.1 (h1.trans h2)
+      constructor <;> linarith [this.1, this.2]
     have hy' : y ∈ Ico (N : ℝ) (N + 1) := by
-      refine ⟨hy.1, hy.2.lt_of_ne fun e ↦ hend y hy ?_ hy0⟩
-      rw [e, show (N : ℝ) + 1 - (N + 1 / 2) = 1 / 2 by ring, abs_of_pos (by norm_num)]
-    have hyloc := hloc y hy hy0
-    refine ⟨y, hy', hyloc.trans ?_, fun x hx ↦ ⟨fun h0 ↦ ?_, fun e ↦ Or.inl (e ▸ hy0)⟩⟩
+      refine ⟨hy.1, hy.2.lt_of_ne fun e ↦ ?_⟩
+      have := (hnear y hy hy0).2
+      linarith
+    refine ⟨y, hy', (hloc y hy hy0).trans ?_,
+      fun x hx ↦ ⟨fun h0 ↦ ?_, fun e ↦ Or.inl (e ▸ hy0)⟩⟩
     · rw [mul_one_div]
       exact div_le_div_of_nonneg_left (by positivity) hNpos hy.1
     · have hx0 : h N x = 0 := h0.resolve_right (hother x hx)
-      -- uniqueness: the derivative does not vanish near `N + 1 / 2`
-      have hnear : ∀ w ∈ Icc (N : ℝ) (N + 1), h N w = 0 → w ∈ Icc (N + 1 / 4 : ℝ) (N + 3 / 4) := by
-        intro w hw hw0
-        have h1 := hloc w hw hw0
-        have hs := hsmall N hN w hw.1
-        rw [div_div, mul_comm, ← div_div] at h1
-        have h2 : C / w / (2 * |r|) ≤ 1 / 4 := by
-          rw [div_le_iff₀ (by positivity)]
-          linarith [hs.2.1]
-        have := abs_le.1 (h1.trans h2)
-        constructor <;> linarith [this.1, this.2]
-      have hinj : InjOn (h N) (Icc (N + 1 / 4 : ℝ) (N + 3 / 4)) := by
-        have hsub : ∀ w ∈ Icc (N + 1 / 4 : ℝ) (N + 3 / 4), N ≤ w := fun w hw ↦ by
-          linarith [hw.1]
-        intro u hu v hv huv
-        by_contra hne
-        wlog hlt : u < v generalizing u v
-        · exact this hv hu huv.symm (Ne.symm hne) (lt_of_le_of_ne (not_lt.1 hlt) (Ne.symm hne))
-        obtain ⟨c, hc, hc0⟩ := exists_deriv_eq_zero hlt
-          (fun w hw ↦ (hderiv w ((hsub u hu).trans hw.1)).continuousAt.continuousWithinAt) huv
-        have hcI : c ∈ Icc (N + 1 / 4 : ℝ) (N + 3 / 4) :=
-          ⟨hu.1.trans hc.1.le, hc.2.le.trans hv.2⟩
-        have hs := hsmall N hN c (hsub c hcI)
-        obtain ⟨d, hd, hdb⟩ := (hcos N c hs.1).2
-        rw [hd.deriv] at hc0
-        rw [hc0, zero_add, abs_mul, abs_mul, abs_of_pos Real.pi_pos] at hdb
-        have hc' : c = N + 1 / 2 + (c - (N + 1 / 2)) := by ring
-        rw [hc', (hphase N _).2.1, ← hc'] at hdb
-        have hδ : |c - (N + 1 / 2)| ≤ 1 / 2 := by
-          rw [abs_le]
-          constructor <;> linarith [hcI.1, hcI.2]
-        have h1 := (half_le_cos_half hδ).trans (le_abs_self _)
-        have h2 := (mul_le_mul_of_nonneg_left h1
-          (by positivity : 0 ≤ Real.pi * |r|)).trans hdb
-        have h3 : 2 * |r| ≤ Real.pi * |r| :=
-          mul_le_mul_of_nonneg_right Real.two_le_pi hr'.le
-        linarith [hs.2.1]
       have hxI : x ∈ Icc (N : ℝ) (N + 1) := Ico_subset_Icc_self hx
-      exact hinj (hnear x hxI hx0) (hnear y hy hy0) (hx0.trans hy0.symm)
+      exact injOn_of_cosLike hr (hcos N) (fun δ ↦ (hphase N δ).2.1) hs (hnear x hxI hx0)
+        (hnear y hy hy0) (hx0.trans hy0.symm)
   choose! z hz using main
   exact ⟨C / (2 * |r|), N0, z, hN1, fun N hN ↦
     ⟨(hz N hN).1, (hz N hN).2.1.trans_eq (mul_one_div _ _), (hz N hN).2.2⟩⟩

@@ -45,7 +45,8 @@ def SignFormula (t : ℕ → ℝ) (c : ℝ) : Prop :=
 
 /-- `∑ (-1)^n sin(t_n ξ) = -c ξ / 4` for `-π < ξ < π` in the sense of distributions: for every
 smooth function `g` with compact support in `(-π, π)` the series of the integrals against `g`
-converges absolutely, to the integral of `-c ξ / 4` against `g`. -/
+converges absolutely, to the integral of `-c ξ / 4` against `g`. The condition
+`HasCompactSupport g` follows from the condition on `tsupport g`; it is kept for readability. -/
 def SineFormula (t : ℕ → ℝ) (c : ℝ) : Prop :=
   ∀ g : ℝ → ℂ, ContDiff ℝ (⊤ : ℕ∞) g → HasCompactSupport g →
     tsupport g ⊆ Ioo (-Real.pi) Real.pi →
@@ -76,11 +77,6 @@ private lemma isZeroSeq_unique {f : ℂ → ℂ} {s t : ℕ → ℝ} (hs : IsZer
         linarith [hs.pos n]
   exact (StrictMono.range_inj_of_wellFoundedLT hs.1 ht.1).1 ((key s hs).trans (key t ht).symm)
 
-private lemma hasProd_conditional_iff {f : ℕ → ℂ} {a : ℂ} :
-    HasProd f a (conditional ℕ) ↔ Tendsto (fun N ↦ ∏ n ∈ Finset.range N, f n) atTop (𝓝 a) := by
-  rw [HasProd, conditional_filter_eq_map_range, tendsto_map'_iff]
-  rfl
-
 /-- The zeros of `φ₁` are an admissible sequence (Theorem 4.2). -/
 theorem isAdmissible_of_isExtremal {φ : ℂ → ℂ} {τ : ℕ → ℝ} (hφ : IsExtremal 1 φ)
     (hτ : IsZeroSeq φ τ) : IsAdmissible τ := by
@@ -89,12 +85,14 @@ theorem isAdmissible_of_isExtremal {φ : ℂ → ℂ} {τ : ℕ → ℝ} (hφ : 
   rw [ENNReal.toReal_ofNat, Real.rpow_two, Real.norm_eq_abs, sq_abs, node]
   ring
 
+/-- The function `ψ_t` of the zeros `t = τ` of an extremal function `φ` for `p = 1` is `φ`. -/
 theorem zeroProd_eq_of_isExtremal {φ : ℂ → ℂ} {τ : ℕ → ℝ} (hφ : IsExtremal 1 φ)
     (hτ : IsZeroSeq φ τ) : zeroProd τ = φ := by
   obtain ⟨s, hs, hprod⟩ := hφ.exists_zeros le_rfl
   obtain rfl := isZeroSeq_unique hs hτ
   exact funext fun z ↦ (hprod z).tprod_eq
 
+/-- The constant `𝒞₁` is positive. -/
 theorem C₁_pos : 0 < C₁ := by
   exact pointConst_pos one_pos
 
@@ -113,6 +111,7 @@ private lemma re_eq_of_isExtremal {ψ : ℂ → ℂ} (h : IsExtremal 1 ψ) (x : 
     simpa only [Function.comp_def, map_sub, map_one, map_div₀, map_pow, conj_ofReal] using h2
   exact conj_eq_iff_re.1 (h1.unique (hprod x))
 
+/-- If `ψ_t` is extremal for `p = 1`, then `f(0)/𝒞₁ = ∫ f sgn ψ_t` for all `f` in `PW¹`. -/
 theorem signFormula_of_isExtremal (h : IsExtremal 1 (zeroProd t)) : SignFormula t (1 / C₁) := by
   intro f hf
   have h0 : zeroProd t ≠ 0 := fun h0 ↦ by simpa [h0] using h.2.1
@@ -145,15 +144,15 @@ theorem signFormula_of_isExtremal (h : IsExtremal 1 (zeroProd t)) : SignFormula 
   change ∫ x : ℝ, f x * (sgn t x : ℂ) = _
   rw [key, hC, mul_comm]
 
+/-- If `c f(0) = ∫ f sgn ψ_t` on `PW¹` for an admissible `t`, then `c = 1/𝒞₁` and `ψ_t` is
+extremal. -/
 theorem SignFormula.isExtremal (ht : IsAdmissible t) (h : SignFormula t c) :
     c = 1 / C₁ ∧ IsExtremal 1 (zeroProd t) := by
   have hψ := ht.zeroProd_mem_PW
   have hψ0 : zeroProd t 0 = 1 := zeroProd_zero t
   have hnorm : ∀ x : ℝ, zeroProd t x * (sgn t x : ℂ) = (‖zeroProd t x‖ : ℂ) := by
     intro x
-    have hr : zeroProd t x = ((zeroProd t x).re : ℂ) := by
-      obtain ⟨r, hr⟩ := conj_eq_iff_real.1 (conj_zeroProd ht x)
-      rw [hr, ofReal_re]
+    have hr := (ofReal_re_zeroProd ht x).symm
     rw [sgn]
     conv_lhs => arg 1; rw [hr]
     conv_rhs => rw [hr]
@@ -168,11 +167,11 @@ theorem SignFormula.isExtremal (ht : IsAdmissible t) (h : SignFormula t c) :
     refine ⟨hψ, hψ0, fun f hf hf0 ↦ ?_⟩
     have h1 : ∫ x : ℝ, f x * (sgn t x : ℂ) = c * f 0 := h f hf
     rw [hf0, mul_one] at h1
-    have hfi : Integrable fun x : ℝ ↦ f x := integrable_of_mem_PW hf
+    have hfi : Integrable fun x : ℝ ↦ f x := integrable_of_mem_PW_one hf
     have h2 : ‖∫ x : ℝ, f x * (sgn t x : ℂ)‖ ≤ ∫ x : ℝ, ‖f x‖ := by
       refine norm_integral_le_of_norm_le hfi.norm (.of_forall fun x ↦ ?_)
       rw [norm_mul]
-      exact mul_le_of_le_one_right (norm_nonneg _) (norm_sgn_le t x)
+      exact mul_le_of_le_one_right (norm_nonneg _) (norm_ofReal_sgn_le t x)
     rw [h1, norm_real, Real.norm_eq_abs] at h2
     rw [← hc]
     simpa only [normPow, Real.rpow_one] using (le_abs_self c).trans h2
@@ -208,31 +207,34 @@ private lemma sineFormula_iff : SineFormula t c ↔ ∀ g, IsTest g →
   exact ⟨fun h g hg ↦ (key g hg).2 (h g hg.1 hg.2.1 hg.2.2),
     fun h g h1 h2 h3 ↦ (key g ⟨h1, h2, h3⟩).1 (h g ⟨h1, h2, h3⟩)⟩
 
+/-- The formula for `∫ f sgn ψ_t` implies the formula for the series of sines. -/
 theorem SignFormula.sineFormula (ht : IsAdmissible t) (h : SignFormula t c) : SineFormula t c := by
   refine sineFormula_iff.2 fun g hg ↦ ?_
-  have h1 := hasSum_integral_test ht hg
+  have h1 := hasSum_integral_deriv_fourierLaplace_mul_sgn ht hg
   have h2 : ∫ x : ℝ, deriv (fourierLaplace g) x * (sgn t x : ℂ) =
-      c * deriv (fourierLaplace g) 0 := h _ (deriv_mem_PW_test hg)
+      c * deriv (fourierLaplace g) 0 := h _ (deriv_fourierLaplace_mem_PW hg)
   rw [h2] at h1
-  have h3 := (summable_diff ht hg).hasSum
-  have h4 := hasSum_conditional_iff.1 (h3.mul_left 2 |>.mono_left
+  have h3 := (summable_fourierLaplace_sub_neg ht hg).hasSum
+  have h4 := TauCeti.hasSum_conditional_nat_iff.1 (h3.mul_left 2 |>.mono_left
     (SummationFilter.conditional ℕ).le_atTop)
   simp only [← mul_assoc] at h4
-  have h5 := tendsto_nhds_unique (hasSum_conditional_iff.1 h1) h4
+  have h5 := tendsto_nhds_unique (TauCeti.hasSum_conditional_nat_iff.1 h1) h4
   have h6 : (c : ℂ) / 2 * deriv (fourierLaplace g) 0 =
       ∑' n, (-1) ^ n * (fourierLaplace g (t n) - fourierLaplace g (-t n)) := by
     linear_combination h5 / 2
   rw [h6]
   exact h3
 
+/-- The formula for the series of sines implies the formula for `∫ f sgn ψ_t` on `PW¹`. -/
 theorem SineFormula.signFormula (ht : IsAdmissible t) (h : SineFormula t c) : SignFormula t c := by
   -- the formula for derivatives of test functions
   have hder : ∀ g, IsTest g → ∫ x : ℝ, deriv (fourierLaplace g) x * (sgn t x : ℂ) =
       c * deriv (fourierLaplace g) 0 := by
     intro g hg
-    have h1 := hasSum_conditional_iff.1 (hasSum_integral_test ht hg)
-    have h2 := hasSum_conditional_iff.1 (((sineFormula_iff.1 h g hg).mul_left 2).mono_left
-      (SummationFilter.conditional ℕ).le_atTop)
+    have h1 := TauCeti.hasSum_conditional_nat_iff.1
+      (hasSum_integral_deriv_fourierLaplace_mul_sgn ht hg)
+    have h2 := TauCeti.hasSum_conditional_nat_iff.1
+      (((sineFormula_iff.1 h g hg).mul_left 2).mono_left (SummationFilter.conditional ℕ).le_atTop)
     simp only [← mul_assoc] at h2
     rw [tendsto_nhds_unique h1 h2]
     ring
@@ -249,8 +251,8 @@ theorem SineFormula.signFormula (ht : IsAdmissible t) (h : SineFormula t c) : Si
       have h1 := hder k hk
       rw [hk.deriv_fourierLaplace, hkg] at h1
       simp only [hg.fourierLaplace_sub hgε, sub_mul] at h1
-      rw [integral_sub (integrable_mul_sgn ht (integrable_of_mem_PW hg.fourierLaplace_mem_PW))
-        (integrable_mul_sgn ht (integrable_of_mem_PW hgε.fourierLaplace_mem_PW)),
+      rw [integral_sub (integrable_mul_sgn ht (integrable_of_mem_PW_one hg.fourierLaplace_mem_PW))
+        (integrable_mul_sgn ht (integrable_of_mem_PW_one hgε.fourierLaplace_mem_PW)),
         IsTest.fourierLaplace_comp_div hε.1 0, mul_zero] at h1
       linear_combination h1
     have hlim : Tendsto (fun ε : ℝ ↦ c * (1 - ε) * fourierLaplace g 0 +
@@ -280,17 +282,18 @@ theorem SineFormula.signFormula (ht : IsAdmissible t) (h : SineFormula t c) : Si
   have h1 : Tendsto (fun n ↦ ∫ x : ℝ, F n x * (sgn t x : ℂ)) atTop
       (𝓝 (∫ x : ℝ, f x * (sgn t x : ℂ))) := by
     refine tendsto_integral_of_L1' _
-      (.of_forall fun n ↦ integrable_mul_sgn ht (integrable_of_mem_PW (hF n))) ?_
+      (.of_forall fun n ↦ integrable_mul_sgn ht (integrable_of_mem_PW_one (hF n))) ?_
     rw [ENNReal.ofReal_one] at hlim
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
       (fun _ ↦ zero_le) fun n ↦ eLpNorm_mono
-        (((integrable_mul_sgn ht (integrable_of_mem_PW (hF n))).sub (integrable_mul_sgn ht
-          (integrable_of_mem_PW hf))).aestronglyMeasurable) fun x ↦ ?_
+        (((integrable_mul_sgn ht (integrable_of_mem_PW_one (hF n))).sub (integrable_mul_sgn ht
+          (integrable_of_mem_PW_one hf))).aestronglyMeasurable) fun x ↦ ?_
     rw [Pi.sub_apply, ← sub_mul, norm_mul]
-    exact mul_le_of_le_one_right (norm_nonneg _) (norm_sgn_le t x)
+    exact mul_le_of_le_one_right (norm_nonneg _) (norm_ofReal_sgn_le t x)
   simp only [hFn] at h1
   exact tendsto_nhds_unique h1 tendsto_const_nhds
 
+/-- The formula for `∫ f sgn ψ_t` implies the quadratic differential equation. -/
 theorem SignFormula.quadraticEq (ht : IsAdmissible t) (h : SignFormula t c) : QuadraticEq t c := by
   have hd := ht.differentiable_twistedProd
   have hd' : Continuous (deriv (twistedProd t)) :=
@@ -312,6 +315,7 @@ theorem IsAdmissible.sineFormula_of_deriv (ht : IsAdmissible t) (hc : c ≠ 0)
     SineFormula t c :=
   sineFormula_iff.2 fun _ hg ↦ hasSum_of_deriv_zeroProd ht hc h hg
 
+/-- The quadratic differential equation implies the formula for the series of sines. -/
 theorem QuadraticEq.sineFormula (ht : IsAdmissible t) (h : QuadraticEq t c) : SineFormula t c := by
   -- the equation at a zero of `Φ`
   have hΦ0 : ∀ n, twistedProd t ((-1) ^ n * t n) = 0 := fun n ↦
@@ -364,10 +368,7 @@ theorem QuadraticEq.sineFormula (ht : IsAdmissible t) (h : QuadraticEq t c) : Si
     rw [h1, pow_succ (-1 : ℂ), hn]
     field_simp
   · rw [hn, neg_one_mul] at h1
-    have h2 : deriv (zeroProd t) (-(t n : ℂ)) = -deriv (zeroProd t) (t n) := by
-      rw [hψ', hψ', neg_neg]
-      ring
-    rw [h2, neg_eq_iff_eq_neg] at h1
+    rw [deriv_zeroProd_neg, neg_eq_iff_eq_neg] at h1
     rw [h1, pow_succ (-1 : ℂ), hn]
     field_simp
 
@@ -416,6 +417,7 @@ private lemma expProd_iff (ht : IsAdmissible t) (z : ℂ) (hz : z ≠ 0) :
     field_simp
     ring
   rw [e, mul_eq_zero, or_iff_right (pow_ne_zero 2 hz)]
+
 /-- The quadratic equation in terms of `A_t`, for `c = 1/𝒞₁`. -/
 theorem IsAdmissible.quadraticEq_iff_expProd (ht : IsAdmissible t) :
     QuadraticEq t (1 / C₁) ↔ ∀ z : ℂ, z ≠ 0 →
@@ -552,8 +554,8 @@ theorem exists_sineFormula_not_strictMono (hφ : IsExtremal 1 φ) (hτ : IsZeroS
     rw [← σ.hasSum_iff] at h
     simpa only [Function.comp_def, hpar ℂ] using h
   · funext z
-    refine (hasProd_conditional_iff.2 ?_).tprod_eq
-    refine (hasProd_conditional_iff.1 (ht.hasProd_twistedProd z)).congr' ?_
+    refine (TauCeti.hasProd_conditional_nat_iff.2 ?_).tprod_eq
+    refine (TauCeti.hasProd_conditional_nat_iff.1 (ht.hasProd_twistedProd z)).congr' ?_
     filter_upwards [eventually_ge_atTop 3] with N hN
     refine (Finset.prod_equiv σ (fun n ↦ ?_) fun n _ ↦ ?_).symm
     · simp only [Finset.mem_range]

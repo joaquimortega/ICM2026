@@ -6,6 +6,8 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import HBFunction.TwistedProduct
+public import HormanderBernhardsson.SquareWave
+public import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 public import HBFunction.Characterization.TestFunctions
 
 /-!
@@ -23,12 +25,6 @@ open PointEval HB
 namespace HBFunction
 
 variable {t : ℕ → ℝ} {c : ℝ}
-
-/-- Conditional sums are limits of the partial sums. -/
-lemma hasSum_conditional_iff {f : ℕ → ℂ} {a : ℂ} :
-    HasSum f a (conditional ℕ) ↔ Tendsto (fun N ↦ ∑ n ∈ Finset.range N, f n) atTop (𝓝 a) := by
-  rw [HasSum, conditional_filter_eq_map_range, tendsto_map'_iff]
-  rfl
 
 /-- The function `sgn ψ_t` on the real line. -/
 noncomputable def sgn (t : ℕ → ℝ) (x : ℝ) : ℝ := (SignType.sign (zeroProd t x).re : ℝ)
@@ -48,13 +44,13 @@ lemma measurable_sgn (ht : IsAdmissible t) : Measurable (sgn t) := by
       (Measurable.ite measurableSet_Iio measurable_const measurable_const)
   exact h2.comp h1
 
-/-- `sgn ψ_t` is bounded by `1`. -/
-lemma abs_sgn_le (t : ℕ → ℝ) (x : ℝ) : ‖sgn t x‖ ≤ 1 := by
+/-- `|sgn ψ_t| ≤ 1`. -/
+lemma abs_sgn_le (t : ℕ → ℝ) (x : ℝ) : |sgn t x| ≤ 1 := by
   unfold sgn
   rcases SignType.sign (zeroProd t x).re with _ | _ | _ <;> simp
 
-/-- `sgn ψ_t` is bounded by `1`. -/
-lemma norm_sgn_le (t : ℕ → ℝ) (x : ℝ) : ‖(sgn t x : ℂ)‖ ≤ 1 := by
+/-- `sgn ψ_t`, as a complex number, has modulus at most `1`. -/
+lemma norm_ofReal_sgn_le (t : ℕ → ℝ) (x : ℝ) : ‖(sgn t x : ℂ)‖ ≤ 1 := by
   rw [norm_real]
   exact abs_sgn_le t x
 
@@ -62,7 +58,14 @@ lemma norm_sgn_le (t : ℕ → ℝ) (x : ℝ) : ‖(sgn t x : ℂ)‖ ≤ 1 := b
 lemma integrable_mul_sgn (ht : IsAdmissible t) {f : ℝ → ℂ} (hf : Integrable f) :
     Integrable fun x ↦ f x * (sgn t x : ℂ) :=
   hf.mul_bdd (c := 1) (measurable_ofReal.comp (measurable_sgn ht)).aestronglyMeasurable
-    (.of_forall (norm_sgn_le t))
+    (.of_forall (norm_ofReal_sgn_le t))
+
+/-- `sgn ψ_t` is integrable on every bounded interval. -/
+lemma intervalIntegrable_sgn (ht : IsAdmissible t) (a b : ℝ) :
+    IntervalIntegrable (sgn t) volume a b := by
+  rw [intervalIntegrable_iff]
+  exact (integrableOn_const (C := (1 : ℝ)) measure_Ioc_lt_top.ne).mono'
+    (measurable_sgn ht).aestronglyMeasurable (.of_forall (abs_sgn_le t))
 
 /-- `sgn ψ_t` is even. -/
 lemma sgn_neg (t : ℕ → ℝ) (x : ℝ) : sgn t (-x) = sgn t x := by
@@ -147,7 +150,7 @@ lemma intervalIntegrable_mul_sgn (ht : IsAdmissible t) {f : ℝ → ℂ} (hf : C
   rw [intervalIntegrable_iff]
   exact (hf.integrableOn_uIoc).mul_bdd (c := 1)
     (measurable_ofReal.comp (measurable_sgn ht)).aestronglyMeasurable
-    (.of_forall (norm_sgn_le t))
+    (.of_forall (norm_ofReal_sgn_le t))
 
 /-- Integration by parts against `sgn ψ_t` on the interval `(-t_N, t_N)`. -/
 lemma integral_deriv_mul_sgn (ht : IsAdmissible t) {F : ℝ → ℂ} (hF : ContDiff ℝ 1 F)
@@ -188,7 +191,7 @@ theorem hasSum_integral_deriv_mul_sgn (ht : IsAdmissible t) {F : ℝ → ℂ}
     (hF : ContDiff ℝ 1 F) (hi : Integrable (deriv F)) (h0 : Tendsto F (cocompact ℝ) (𝓝 0)) :
     HasSum (fun n ↦ 2 * (-1) ^ n * (F (t n) - F (-t n)))
       (∫ x : ℝ, deriv F x * (sgn t x : ℂ)) (conditional ℕ) := by
-  rw [hasSum_conditional_iff]
+  rw [TauCeti.hasSum_conditional_nat_iff]
   have htop := ht.tendsto_atTop
   have hbot : Tendsto (fun N ↦ -t N) atTop atBot := tendsto_neg_atTop_atBot.comp htop
   have h1 := intervalIntegral_tendsto_integral (integrable_mul_sgn ht hi) hbot htop
@@ -216,14 +219,20 @@ lemma conj_zeroProd (ht : IsAdmissible t) (x : ℝ) :
     starRingEnd ℂ (zeroProd t x) = zeroProd t x := by
   rw [ht.zeroProd_eq, map_mul, ← ht.conj_twistedProd, ← ht.conj_twistedProd, map_neg, conj_ofReal]
 
-/-- Functions of `PW¹` are integrable on the real line. -/
-lemma integrable_of_mem_PW {f : ℂ → ℂ} (hf : f ∈ PW 1) :
-    Integrable fun x : ℝ ↦ f x := by
-  have h := hf.2.2
-  rwa [ENNReal.ofReal_one, memLp_one_iff_integrable] at h
+/-- On the real line `ψ_t` is equal to its real part. -/
+lemma ofReal_re_zeroProd (ht : IsAdmissible t) (x : ℝ) :
+    ((zeroProd t x).re : ℂ) = zeroProd t x :=
+  conj_eq_iff_re.1 (conj_zeroProd ht x)
+
+/-- The derivative of `ψ_t` is odd. -/
+lemma deriv_zeroProd_neg (t : ℕ → ℝ) (z : ℂ) :
+    deriv (zeroProd t) (-z) = -deriv (zeroProd t) z := by
+  have h := deriv_comp_neg (f := zeroProd t) (x := z)
+  rw [show (fun w ↦ zeroProd t (-w)) = zeroProd t from funext (zeroProd_neg t)] at h
+  rw [h, neg_neg]
 
 /-- The series `∑ (-1)^n (F(t_n) - F(-t_n))` converges absolutely. -/
-lemma summable_diff (ht : IsAdmissible t) {g : ℝ → ℂ} (hg : IsTest g) :
+lemma summable_fourierLaplace_sub_neg (ht : IsAdmissible t) {g : ℝ → ℂ} (hg : IsTest g) :
     Summable fun n ↦ (-1) ^ n * (fourierLaplace g (t n) - fourierLaplace g (-t n)) := by
   obtain ⟨c₀, hc, hct⟩ := ht.exists_mul_le
   obtain ⟨K, hK0, hK⟩ := hg.exists_norm_fourierLaplace_le
@@ -244,20 +253,21 @@ lemma summable_diff (ht : IsAdmissible t) {g : ℝ → ℂ} (hg : IsTest g) :
   ring
 
 /-- The restriction of the transform to the real line is `C¹`. -/
-lemma contDiff_restrict {g : ℝ → ℂ} (hg : IsTest g) :
+lemma contDiff_fourierLaplace_ofReal {g : ℝ → ℂ} (hg : IsTest g) :
     ContDiff ℝ 1 (fun x : ℝ ↦ fourierLaplace g x) :=
   (hg.differentiable_fourierLaplace.contDiff.restrict_scalars ℝ).comp ofRealCLM.contDiff
 
-/-- The derivative of the restriction to the real line. -/
-lemma deriv_restrict {f : ℂ → ℂ} (hf : Differentiable ℂ f) (x : ℝ) :
+/-- The derivative on the real line of an entire function is its complex derivative. -/
+lemma deriv_comp_ofReal_eq {f : ℂ → ℂ} (hf : Differentiable ℂ f) (x : ℝ) :
     deriv (fun y : ℝ ↦ f y) x = deriv f x :=
   (hf x).hasDerivAt.comp_ofReal.deriv
 
 /-- Integration by parts for the transform of a test function. -/
-lemma hasSum_integral_test (ht : IsAdmissible t) {g : ℝ → ℂ} (hg : IsTest g) :
+lemma hasSum_integral_deriv_fourierLaplace_mul_sgn (ht : IsAdmissible t) {g : ℝ → ℂ}
+    (hg : IsTest g) :
     HasSum (fun n ↦ 2 * (-1) ^ n * (fourierLaplace g (t n) - fourierLaplace g (-t n)))
       (∫ x : ℝ, deriv (fourierLaplace g) x * (sgn t x : ℂ)) (conditional ℕ) := by
-  have hd := deriv_restrict hg.differentiable_fourierLaplace
+  have hd := deriv_comp_ofReal_eq hg.differentiable_fourierLaplace
   have h0 : Tendsto (fun x : ℝ ↦ fourierLaplace g x) (cocompact ℝ) (𝓝 0) := by
     obtain ⟨K, -, hK⟩ := hg.exists_norm_fourierLaplace_le
     refine squeeze_zero_norm hK (Tendsto.div_atTop tendsto_const_nhds ?_)
@@ -265,15 +275,16 @@ lemma hasSum_integral_test (ht : IsAdmissible t) {g : ℝ → ℂ} (hg : IsTest 
       (tendsto_pow_atTop two_ne_zero).comp tendsto_norm_cocompact_atTop
     simp only [Real.norm_eq_abs, sq_abs] at h1
     exact tendsto_atTop_add_const_left _ 1 h1
-  have h := hasSum_integral_deriv_mul_sgn ht (contDiff_restrict hg) ?_ h0
+  have h := hasSum_integral_deriv_mul_sgn ht (contDiff_fourierLaplace_ofReal hg) ?_ h0
   · simp only [ofReal_neg, hd] at h
     exact h
   · rw [show deriv (fun x : ℝ ↦ fourierLaplace g x) = fun x : ℝ ↦ deriv (fourierLaplace g) x from
       funext hd, hg.deriv_fourierLaplace]
-    exact integrable_of_mem_PW hg.mul_I.fourierLaplace_mem_PW
+    exact integrable_of_mem_PW_one hg.mul_I.fourierLaplace_mem_PW
 
 /-- The derivative of the transform of a test function is in `PW¹`. -/
-lemma deriv_mem_PW_test {g : ℝ → ℂ} (hg : IsTest g) : deriv (fourierLaplace g) ∈ PW 1 := by
+lemma deriv_fourierLaplace_mem_PW {g : ℝ → ℂ} (hg : IsTest g) :
+    deriv (fourierLaplace g) ∈ PW 1 := by
   rw [hg.deriv_fourierLaplace]
   exact hg.mul_I.fourierLaplace_mem_PW
 

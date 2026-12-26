@@ -6,7 +6,6 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import PointEvaluation.Defs
-public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 public import Mathlib.Analysis.Fourier.Inversion
@@ -41,30 +40,38 @@ variable {g h : ℝ → ℂ}
 
 namespace IsTest
 
+/-- A test function is continuous. -/
 theorem continuous (hg : IsTest g) : Continuous g := hg.1.continuous
 
+/-- A test function is integrable. -/
 theorem integrable (hg : IsTest g) : Integrable g :=
   hg.continuous.integrable_of_hasCompactSupport hg.2.1
 
+/-- A test function vanishes outside `(-π, π)`. -/
 theorem eq_zero (hg : IsTest g) {ξ : ℝ} (hξ : Real.pi ≤ |ξ|) : g ξ = 0 := by
   refine image_eq_zero_of_notMem_tsupport fun h ↦ ?_
   exact (abs_lt.2 (hg.2.2 h)).not_ge hξ
 
+/-- The derivative of a test function is a test function. -/
 theorem deriv (hg : IsTest g) : IsTest (deriv g) :=
   ⟨(contDiff_infty_iff_deriv.1 hg.1).2, hg.2.1.deriv,
     (tsupport_deriv_subset (𝕜 := ℝ) (f := g)).trans hg.2.2⟩
 
+/-- The product of a smooth function and a test function is a test function. -/
 theorem mul_left (hg : IsTest g) (hh : ContDiff ℝ (⊤ : ℕ∞) h) : IsTest (fun ξ ↦ h ξ * g ξ) :=
   ⟨hh.mul hg.1, hg.2.1.mul_left, (tsupport_mul_subset_right (f := h) (g := g)).trans hg.2.2⟩
 
+/-- `ξ ↦ -iξ g(ξ)` is a test function. -/
 theorem mul_I (hg : IsTest g) : IsTest (fun ξ ↦ -(I * ξ) * g ξ) :=
   hg.mul_left ((contDiff_const.mul ofRealCLM.contDiff).neg)
 
+/-- The integrand of `fourierLaplace g z` is integrable. -/
 theorem integrable_exp_mul (hg : IsTest g) (z : ℂ) :
     Integrable (fun ξ : ℝ ↦ cexp (-(I * z * ξ)) * g ξ) := by
   have := hg.continuous
   refine Continuous.integrable_of_hasCompactSupport (by fun_prop) hg.2.1.mul_left
 
+/-- The integrand of `fourierLaplace g z` is at most `e^{π |Im z|} |g|`. -/
 theorem norm_exp_mul_le (hg : IsTest g) (z : ℂ) (ξ : ℝ) :
     ‖cexp (-(I * z * ξ)) * g ξ‖ ≤ Real.exp (Real.pi * |z.im|) * ‖g ξ‖ := by
   rcases le_or_gt Real.pi |ξ| with hξ | hξ
@@ -77,12 +84,14 @@ theorem norm_exp_mul_le (hg : IsTest g) (z : ℂ) (ξ : ℝ) :
   rw [abs_mul]
   gcongr
 
+/-- The transform of a test function has exponential type `π`. -/
 theorem norm_fourierLaplace_le (hg : IsTest g) (z : ℂ) :
     ‖fourierLaplace g z‖ ≤ Real.exp (Real.pi * |z.im|) * ∫ ξ, ‖g ξ‖ := by
   rw [← integral_const_mul]
   exact norm_integral_le_of_norm_le (hg.integrable.norm.const_mul _)
     (.of_forall (hg.norm_exp_mul_le z))
 
+/-- The derivative of the transform is the transform of `-iξ g(ξ)`. -/
 theorem hasDerivAt_fourierLaplace (hg : IsTest g) (z : ℂ) :
     HasDerivAt (fourierLaplace g) (fourierLaplace (fun ξ ↦ -(I * ξ) * g ξ) z) z := by
   have hg' := hg.mul_I
@@ -106,14 +115,16 @@ theorem hasDerivAt_fourierLaplace (hg : IsTest g) (z : ℂ) :
     convert h1.cexp.mul_const (g ξ) using 1
     ring
 
+/-- The transform of a test function is entire. -/
 theorem differentiable_fourierLaplace (hg : IsTest g) : Differentiable ℂ (fourierLaplace g) :=
   fun z ↦ (hg.hasDerivAt_fourierLaplace z).differentiableAt
 
+/-- The derivative of the transform is the transform of `-iξ g(ξ)`. -/
 theorem deriv_fourierLaplace (hg : IsTest g) :
     _root_.deriv (fourierLaplace g) = fourierLaplace (fun ξ ↦ -(I * ξ) * g ξ) :=
   funext fun z ↦ (hg.hasDerivAt_fourierLaplace z).deriv
 
-/-- Integration by parts. -/
+/-- Integration by parts: the transform of `g'` is `iz` times the transform of `g`. -/
 theorem fourierLaplace_deriv (hg : IsTest g) (z : ℂ) :
     fourierLaplace (_root_.deriv g) z = I * z * fourierLaplace g z := by
   have hd : ∀ ξ : ℝ, HasDerivAt (fun ξ : ℝ ↦ cexp (-(I * z * ξ)) * g ξ)
@@ -132,6 +143,7 @@ theorem fourierLaplace_deriv (hg : IsTest g) (z : ℂ) :
   unfold fourierLaplace
   linear_combination h
 
+/-- The transform is `O(e^{π |Im z|} / |z|²)`. -/
 theorem norm_fourierLaplace_mul_sq_le (hg : IsTest g) (z : ℂ) :
     ‖fourierLaplace g z‖ * ‖z‖ ^ 2 ≤
       Real.exp (Real.pi * |z.im|) * ∫ ξ, ‖_root_.deriv (_root_.deriv g) ξ‖ := by
@@ -140,7 +152,7 @@ theorem norm_fourierLaplace_mul_sq_le (hg : IsTest g) (z : ℂ) :
   simp only [norm_mul, norm_I, one_mul] at h
   exact le_of_eq_of_le (by ring) h
 
-/-- Decay on the real line. -/
+/-- The transform of a test function is `O(1/(1+x²))` on the real line. -/
 theorem exists_norm_fourierLaplace_le (hg : IsTest g) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ x : ℝ, ‖fourierLaplace g x‖ ≤ K / (1 + x ^ 2) := by
   refine ⟨(∫ ξ, ‖g ξ‖) + ∫ ξ, ‖_root_.deriv (_root_.deriv g) ξ‖,
@@ -153,6 +165,7 @@ theorem exists_norm_fourierLaplace_le (hg : IsTest g) :
   rw [le_div_iff₀ (by positivity)]
   linarith
 
+/-- The transform of a test function is in `PW¹`. -/
 theorem fourierLaplace_mem_PW (hg : IsTest g) : fourierLaplace g ∈ PW 1 := by
   refine ⟨hg.differentiable_fourierLaplace,
     AnalysisToolkit.isExpTypeLE_of_norm_le_im (C := ∫ ξ, ‖g ξ‖) Real.pi_nonneg fun z ↦ ?_, ?_⟩
@@ -176,7 +189,7 @@ theorem fourierLaplace_sub_neg (hg : IsTest g) (t : ℝ) :
   simp only [h1, h2, ofReal_sin, exp_mul_I, Complex.cos_neg, Complex.sin_neg]
   ring
 
-/-- The value of the derivative at `0`. -/
+/-- The derivative of the transform at `0` is `-i ∫ ξ g(ξ) dξ`. -/
 theorem deriv_fourierLaplace_zero (hg : IsTest g) :
     _root_.deriv (fourierLaplace g) 0 = -I * ∫ ξ : ℝ, (ξ : ℂ) * g ξ := by
   rw [hg.deriv_fourierLaplace, ← integral_const_mul]
@@ -184,7 +197,7 @@ theorem deriv_fourierLaplace_zero (hg : IsTest g) :
   simp only [mul_zero, zero_mul, neg_zero, Complex.exp_zero, one_mul]
   ring
 
-/-- A dilation of the density. -/
+/-- A dilation `ξ ↦ g(ξ/ε)` with `0 < ε ≤ 1` of a test function is a test function. -/
 theorem comp_div (hg : IsTest g) {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) :
     IsTest (fun ξ ↦ g (ξ / ε)) := by
   have hsub : tsupport (fun ξ ↦ g (ξ / ε)) ⊆ (fun ξ ↦ ε * ξ) '' tsupport g := by
@@ -201,6 +214,7 @@ theorem comp_div (hg : IsTest g) {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) :
     rw [abs_mul, abs_of_pos hε]
     exact (mul_le_of_le_one_left (abs_nonneg x) hε1).trans_lt h
 
+/-- The transform of the dilation `ξ ↦ g(ξ/ε)` is `ε F(ε z)`. -/
 theorem fourierLaplace_comp_div {ε : ℝ} (hε : 0 < ε) (z : ℂ) :
     fourierLaplace (fun ξ ↦ g (ξ / ε)) z = ε * fourierLaplace g (ε * z) := by
   unfold fourierLaplace
@@ -214,12 +228,14 @@ theorem fourierLaplace_comp_div {ε : ℝ} (hε : 0 < ε) (z : ℂ) :
     field_simp
   simp only [this]
 
+/-- The difference of two test functions is a test function. -/
 theorem sub (hg : IsTest g) (hh : IsTest h) : IsTest (g - h) := by
   refine ⟨hg.1.sub hh.1, hg.2.1.sub hh.2.1, ?_⟩
   refine (closure_mono (Function.support_sub g h)).trans ?_
   rw [closure_union]
   exact union_subset hg.2.2 hh.2.2
 
+/-- The transform of a difference of test functions. -/
 theorem fourierLaplace_sub (hg : IsTest g) (hh : IsTest h) (z : ℂ) :
     fourierLaplace (g - h) z = fourierLaplace g z - fourierLaplace h z := by
   unfold fourierLaplace
@@ -229,65 +245,9 @@ theorem fourierLaplace_sub (hg : IsTest g) (hh : IsTest h) (z : ℂ) :
 end IsTest
 
 /-- The average `∫₀¹ F(sξ) ds` of a smooth function is smooth (used for Hadamard's lemma). -/
-private theorem contDiff_integral_comp_mul {F : ℝ → ℂ} (hF : ContDiff ℝ (⊤ : ℕ∞) F) :
-    ContDiff ℝ (⊤ : ℕ∞) (fun ξ : ℝ ↦ ∫ s in (0 : ℝ)..1, F (s * ξ)) := by
-  set H : ℕ → ℝ → ℂ := fun n ξ ↦ ∫ s in (0 : ℝ)..1, (s : ℂ) ^ n * iteratedDeriv n F (s * ξ)
-  have hc : ∀ n : ℕ, Continuous (iteratedDeriv n F) := fun n ↦
-    hF.continuous_iteratedDeriv n (WithTop.coe_le_coe.2 le_top)
-  have hd : ∀ (n : ℕ) (x : ℝ), HasDerivAt (iteratedDeriv n F) (iteratedDeriv (n + 1) F x) x := by
-    intro n x
-    rw [iteratedDeriv_succ]
-    exact ((hF.differentiable_iteratedDeriv n
-      (WithTop.coe_lt_coe.2 (ENat.natCast_lt_top n))) x).hasDerivAt
-  have hH : ∀ (n : ℕ) (x : ℝ), HasDerivAt (H n) (H (n + 1) x) x := by
-    intro n x
-    obtain ⟨M, hM⟩ := (isCompact_Icc (a := -(|x| + 1)) (b := |x| + 1)).exists_bound_of_continuousOn
-      (hc (n + 1)).continuousOn
-    have hcont : ∀ (m : ℕ) (y : ℝ),
-        Continuous fun s : ℝ ↦ (s : ℂ) ^ m * iteratedDeriv m F (s * y) := fun m y ↦
-      (continuous_ofReal.pow m).mul ((hc m).comp (continuous_mul_const y))
-    refine (intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
-      (F := fun y s ↦ (s : ℂ) ^ n * iteratedDeriv n F (s * y))
-      (F' := fun y s ↦ (s : ℂ) ^ (n + 1) * iteratedDeriv (n + 1) F (s * y))
-      (bound := fun _ ↦ M) (Metric.ball_mem_nhds x one_pos)
-      (.of_forall fun y ↦ (hcont n y).aestronglyMeasurable) ((hcont n x).intervalIntegrable _ _)
-      (hcont (n + 1) x).aestronglyMeasurable (.of_forall fun s hs y hy ↦ ?_)
-      intervalIntegrable_const (.of_forall fun s _ y _ ↦ ?_)).2
-    · rw [uIoc_of_le zero_le_one] at hs
-      have hs1 : |s| ≤ 1 := by rw [abs_of_pos hs.1]; exact hs.2
-      have hy1 : |y| ≤ |x| + 1 := by
-        have : |y - x| < 1 := by simpa [Real.dist_eq] using hy
-        linarith [abs_sub_abs_le_abs_sub y x]
-      have hsy : s * y ∈ Icc (-(|x| + 1)) (|x| + 1) := by
-        refine abs_le.1 ?_
-        rw [abs_mul]
-        exact (mul_le_of_le_one_left (abs_nonneg _) hs1).trans hy1
-      rw [norm_mul, norm_pow, norm_real, Real.norm_eq_abs]
-      exact (mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ (abs_nonneg _) hs1)).trans
-        (hM _ hsy)
-    · have h1 : HasDerivAt (fun y : ℝ ↦ s * y) s y := by
-        simpa using (hasDerivAt_id y).const_mul s
-      have h2 := ((hd n (s * y)).scomp y h1).const_mul ((s : ℂ) ^ n)
-      refine h2.congr_deriv ?_
-      rw [real_smul]
-      ring
-  have key : ∀ (m n : ℕ), ContDiff ℝ m (H n) := by
-    intro m
-    induction m with
-    | zero =>
-      intro n
-      exact contDiff_zero.2 (continuous_iff_continuousAt.2 fun x ↦ (hH n x).continuousAt)
-    | succ m ih =>
-      intro n
-      rw [Nat.cast_add, Nat.cast_one, contDiff_succ_iff_deriv]
-      refine ⟨fun x ↦ (hH n x).differentiableAt, by simp, ?_⟩
-      rw [show deriv (H n) = H (n + 1) from funext fun x ↦ (hH n x).deriv]
-      exact ih (n + 1)
-  have h0 : H 0 = fun ξ : ℝ ↦ ∫ s in (0 : ℝ)..1, F (s * ξ) := by
-    funext ξ
-    simp [H]
-  rw [← h0]
-  exact contDiff_infty.2 fun m ↦ key m 0
+private lemma contDiff_integral_comp_mul {F : ℝ → ℂ} (hF : ContDiff ℝ (⊤ : ℕ∞) F) :
+    ContDiff ℝ (⊤ : ℕ∞) (fun ξ : ℝ ↦ ∫ s in (0 : ℝ)..1, F (s * ξ)) :=
+  (hF.comp (contDiff_snd.mul contDiff_fst)).parametric_intervalIntegral
 
 /-- A test function which vanishes at `0` is `-iξ` times a test function. -/
 theorem IsTest.exists_eq_mul (hg : IsTest g) (h0 : g 0 = 0) :

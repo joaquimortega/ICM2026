@@ -157,7 +157,7 @@ private theorem sign_twistedProd (ht : IsAdmissible τ) (j : ℕ) :
       simp only [hε, hn, and_false, ite_false]
   have hlim : Tendsto (fun N ↦ ∏ n ∈ Finset.range N, (g n : ℂ)) atTop
       (𝓝 (twistedProd τ x)) := by
-    have h := hasProd_conditional_nat_iff.1 (ht.hasProd_twistedProd x)
+    have h := TauCeti.hasProd_conditional_nat_iff.1 (ht.hasProd_twistedProd x)
     refine h.congr fun N ↦ Finset.prod_congr rfl fun n _ ↦ ?_
     simp only [hg]
     push_cast

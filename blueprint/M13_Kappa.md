@@ -16,3 +16,11 @@
 
 *Why there is no converse* (numerical, for the notebook): `a = π/(4𝒞₁)`, `b = 1`, second eigenvalue `1.72163715`: all zeros real and simple in `|z| < 20`, the condition fails.
 **`kappa_condition_iff_series`.** `g = ∑i^mx_mP_m` in `kappa_condition_iff_density`: `g(1) = ∑i^mx_m`, `g(-1) = ∑(-i)^mx_m`. `i^m-i(-i)^m` is `(1-i)`, `-(1-i)`, `-(1-i)`, `(1-i)` for `m ≡ 0,1,2,3 mod 4`, that is `-(1-i)·(-1)^{⌊(m-1)/2⌋}`.
+
+## Implementation notes
+
+Differences between the document and the Lean proof (`HBFunction/Kappa.lean` and `HBFunction/Kappa/`).
+
+* 4. `q'` is estimated with a bound of `f'` on the disc `|w| ≤ a/π` (compactness), not by Cauchy's estimate.
+* 4. The zeros are located on the intervals `[N, N + 1)`, `N ≥ N₀`: exactly one of `q(x)`, `q(-x)` vanishes there, once (`exists_zeros_of_cosLike`).
+* 5. In the case `q ≥ 0` the added points are `e_i = s_0 (i + 1)/(q + 1)`. The limit `N² |ψ(N)| → 2κ²` is taken along the multiples `N = 4j`.

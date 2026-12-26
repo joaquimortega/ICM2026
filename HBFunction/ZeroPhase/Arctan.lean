@@ -279,7 +279,7 @@ theorem hasSum_alternating_of_pairs {R : Type*} [NormedRing R] {g : ℕ → R} {
 /-- An alternating series with decreasing terms lies strictly between `0` and its first term. -/
 theorem alternating_mem_Ioo {a : ℕ → ℝ} (ha : StrictAnti a) {S : ℝ}
     (hS : HasSum (fun n ↦ (-1) ^ n * a n) S (conditional ℕ)) : S ∈ Ioo 0 (a 0) := by
-  have hT := hasSum_conditional_nat_iff.1 hS
+  have hT := TauCeti.hasSum_conditional_nat_iff.1 hS
   have h1 := ha.antitone.alternating_series_le_tendsto hT 1
   have h2 := ha.antitone.tendsto_le_alternating_series hT 1
   simp only [Nat.mul_one, Nat.reduceAdd, Finset.sum_range_succ, Finset.range_zero,
@@ -389,7 +389,7 @@ theorem exists_twistedProd_pos {φ : ℂ → ℂ} {τ : ℕ → ℝ} (hτ : IsZe
     have hn' : x = (-1) ^ n * τ n := by exact_mod_cast hn
     rw [hn', abs_mul, abs_neg_one_pow, one_mul, abs_of_pos (hp n)] at hx
     exact hx.not_ge (hτ.1.monotone n.zero_le)
-  have hlim := hasProd_conditional_nat_iff.1 (ht.hasProd_twistedProd x)
+  have hlim := TauCeti.hasProd_conditional_nat_iff.1 (ht.hasProd_twistedProd x)
   have h0 : 0 ≤ (twistedProd τ x).re := by
     refine ge_of_tendsto' ((continuous_re.tendsto _).comp hlim) fun N ↦ ?_
     have e : ∏ n ∈ Finset.range N, (1 + (-1) ^ (n + 1) * (x : ℂ) / τ n) =
