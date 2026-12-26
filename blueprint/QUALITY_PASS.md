@@ -31,10 +31,10 @@ Kept after a search, nothing found: the complex arctangent off its cuts (`ZeroPh
 - Kept: `deriv f z ≠ 0` in `kappa_condition` follows from the other hypotheses (the survey assumes it; the docstring says it).
 
 ## Q4. Proofs
-38 proofs had more than 80 lines (the longest one 201). All are divided into lemmas that state a mathematical step. `TwistedProduct` is divided into two files. `node_sub_zero` has a simpler proof, from the integral formula.
+39 proofs had more than 80 lines (the longest one 201). All are divided into lemmas that state a mathematical step. `TwistedProduct` is divided into two files. `node_sub_zero` has a simpler proof, from the integral formula.
 
 ## Q5. Names and docstrings
 Every public declaration has a docstring, and every module says what it proves and how. Renamed: `Conjecture3_4` is `StrictAntiConjecture`; helper lemmas of `Characterization/` and `ZeroPhase/`. No statement of a main theorem changed after the reviews, except the two hypotheses dropped in Q3.
 
 ## Q6, Q7. Blueprint and unused declarations
-"Implementation notes" in all the documents `M02`–`M13`. Seven unused declarations removed. Kept without a user: results that a reader expects (`IsAdmissible.hasSum_theta`, `IsBoundaryDensity.tendsto_im`, `summable_fourierSeries`, values of the Legendre polynomials).
+"Implementation notes" in all the documents `M02`–`M13`. Six unused declarations removed. Kept without a user: results that a reader expects (`IsAdmissible.hasSum_theta`, `IsBoundaryDensity.tendsto_im`, `summable_fourierSeries`, values of the Legendre polynomials).
