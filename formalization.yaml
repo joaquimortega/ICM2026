@@ -1,0 +1,493 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): repo-root metadata for this formalization project.
+
+version: "v0.4"
+
+project:
+  name: "Some Fourier extremal problems (Ortega-Cerdà, ICM 2026)"
+  description: >-
+    A Lean 4 / Mathlib / Tau Ceti formalization of J. Ortega-Cerdà, "Some Fourier extremal problems", Proc. Int.
+    Cong. Math. 2026, vol. 4, 719–729.
+
+    Setting. PW^p is the space of the entire functions of exponential type at most π that are in L^p on the real
+    line; C_p is the norm of the point evaluation (to the power p), and φ_p is the extremal function. For p = 1 it
+    is the Hörmander–Bernhardsson function, with zeros ±τ_n, and Φ(z) = ∏ (1 + (-1)^n z/τ_n).
+
+    Main results formalized. Sections 2–4: existence, uniqueness and the variational characterization of φ_p, the
+    behaviour of C_p for p → ∞ and p → 0, the power trick, and the distribution of the zeros. Section 5: Φ is, up
+    to a factor, the only entire solution of a differential equation and of a functional equation; the
+    characterizations of (τ_n); the expansion of τ_n in powers of 1/(n+1/2); the spectrum of the operators
+    L_{a,b}; the condition that determines C_1. Section 6: the Fourier transform of φ_1 is the restriction of an
+    entire function of order 1/2, with its power series.
+
+    Techniques. Residues on large circles and logarithmic derivatives for the characterizations; Liouville's
+    theorem for the uniqueness in the functional equation; a contraction for the curve that gives the zeros, and
+    the moments of a positive density for the coefficients; Legendre polynomials and a contraction for the
+    bounded solutions of a three-term recursion for the spectrum.
+
+    The formalization was directed by the author of the survey. NOTEBOOK.md records the corrections and
+    clarifications; a corrected version of the survey is fixed/fourier_extremal_problems_fixed.pdf.
+  authors:
+    - "Claude Opus 5.6 and Claude Sonnet 5.6 (Anthropic), multi-agent run in Claude Code"
+    - "Joaquim Ortega-Cerdà (direction)"
+  responsible_maintainers:
+    - "Joaquim Ortega-Cerdà"
+  license: "Apache-2.0"
+
+repository:
+  role: "substantive-development"
+
+sources:
+  - title: "Some Fourier extremal problems"
+    authors: ["Joaquim Ortega-Cerdà"]
+    id: "Proc. Int. Cong. Math. 2026, vol. 4, 719–729; doi:10.1137/25M1804261"
+    type: "article"
+    location: "the whole survey, except the numerical values and the open questions"
+    relationship: "formalizes"
+    note: >-
+      The printed version is authoritative. Lemma 5.2, the characterization by ψ_t Θ_t and Corollary 5.3 need a
+      strictly increasing sequence; the condition of Section 5.3 implies ab = π/(4 C_1) but is not equivalent to it
+      (NOTEBOOK.md, A).
+    author_endorsement: "participated"
+  - title: "The Hörmander–Bernhardsson extremal function"
+    authors: ["Andriy Bondarenko", "Joaquim Ortega-Cerdà", "Danylo Radchenko", "Kristian Seip"]
+    id: "arXiv:2504.05205v2"
+    type: "article"
+    location: "the results quoted in Sections 5 and 6 of the survey"
+    relationship: "formalizes"
+    note: "The survey states these results and refers to this paper for the proofs. Some proofs are different (NOTEBOOK.md, C)."
+    author_endorsement: "participated"
+
+related_formalizations:
+  - id: "https://github.com/joaquimortega/MR4802989"
+    relationship: "builds-on"
+    note: "PointEvaluation/ is copied from it: the constant C_p, the extremal functions and their zeros."
+  - id: "https://github.com/joaquimortega/MR5028029"
+    relationship: "builds-on"
+    note: "HormanderBernhardsson/ is copied from it: the ℓ² bound for τ_n - n - 1/2 and the system for the zeros."
+  - id: "https://github.com/joaquimortega/PaleyWienerExtremals"
+    relationship: "related"
+    note: "Proves Conjecture 3.4 and two of the open questions of the survey. Not used here."
+  - id: "https://github.com/joaquimortega/AnalysisToolkit"
+    relationship: "builds-on"
+    note: "Lake dependency (v0.5.0): Paley–Wiener spaces, Plancherel–Pólya inequality, sampling on a lattice."
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+    note: "Lake dependency: residue theorem, Hadamard factorization, Montel's theorem."
+
+classification:
+  arxiv: ["math.CV", "math.CA"]
+  msc2020: ["42A05", "42B35", "30D15", "33E30"]
+
+status:
+  scope: >-
+    All the numbered results of the survey and most of the claims of the text, without hypotheses from the
+    literature. Not formalized: the numerical values of C_1, L_τ(1) and of the digits of c_0 after 1.139 and 1.149,
+    the convergence of the truncated matrices, and the open questions and conjectures. 37 files, 16988 lines, and
+    36 files, 23845 lines copied from two earlier formalizations.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "FourierExtremal.isLeast_pointConst"
+      file: "FourierExtremal/General.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FourierExtremal.isLeast_one_div_pointConst"
+      file: "FourierExtremal/General.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FourierExtremal.comp_sub_mem_PW"
+      file: "FourierExtremal/General.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FourierExtremal.case_two"
+      file: "FourierExtremal/General.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FourierExtremal.extremal_basic"
+      file: "FourierExtremal/General.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FourierExtremal.theorem2_1"
+      file: "FourierExtremal/General.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FourierExtremal.apply_zero_div_pointConst"
+      file: "FourierExtremal/General.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FourierExtremal.proposition2_2"
+      file: "FourierExtremal/General.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FourierExtremal.theorem3_1"
+      file: "FourierExtremal/General.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FourierExtremal.theorem3_2"
+      file: "FourierExtremal/General.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FourierExtremal.power_trick"
+      file: "FourierExtremal/General.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FourierExtremal.lemma3_3"
+      file: "FourierExtremal/General.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FourierExtremal.orthogonality"
+      file: "FourierExtremal/Zeros.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FourierExtremal.theorem4_1"
+      file: "FourierExtremal/Zeros.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FourierExtremal.theorem4_2"
+      file: "FourierExtremal/Zeros.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FourierExtremal.lemma4_3"
+      file: "FourierExtremal/Zeros.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FourierExtremal.lemma4_3_of_one_lt"
+      file: "FourierExtremal/Zeros.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FourierExtremal.isExtremal_iff_conv_eq"
+      file: "FourierExtremal/Zeros.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FourierExtremal.isExtremal_iff_system"
+      file: "FourierExtremal/Zeros.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FourierExtremal.existsUnique_system"
+      file: "FourierExtremal/Zeros.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FourierExtremal.theorem5_1"
+      file: "FourierExtremal/Sections56.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FourierExtremal.lemma5_2"
+      file: "FourierExtremal/Sections56.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FourierExtremal.corollary5_3"
+      file: "FourierExtremal/Sections56.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FourierExtremal.theorem5_4"
+      file: "FourierExtremal/Sections56.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FourierExtremal.corollary5_5"
+      file: "FourierExtremal/Sections56.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FourierExtremal.section6"
+      file: "FourierExtremal/Sections56.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.IsAdmissible.hasProd_twistedProd"
+      file: "HBFunction/TwistedProduct/Basic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.IsAdmissible.hasSum_altSum"
+      file: "HBFunction/TwistedProduct/Basic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.IsAdmissible.zeroProd_eq"
+      file: "HBFunction/TwistedProduct/Basic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.IsAdmissible.deriv_twistedProd_zero"
+      file: "HBFunction/TwistedProduct/Basic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.isAdmissible_of_isExtremal"
+      file: "HBFunction/Characterization.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.zeroProd_eq_of_isExtremal"
+      file: "HBFunction/Characterization.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.IsAdmissible.theta_eq"
+      file: "HBFunction/TwistedProduct/Basic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.one_div_C₁_eq"
+      file: "HBFunction/ConstantFormula.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.signFormula_of_isExtremal"
+      file: "HBFunction/Characterization.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.eq_iff_zeroProd_mul_theta"
+      file: "HBFunction/Characterization.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.exists_sineFormula_not_strictMono"
+      file: "HBFunction/Characterization.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.diffOp_opUPlus"
+      file: "HBFunction/Commutation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.diffOp_opUMinus"
+      file: "HBFunction/Commutation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.IsEigenfunction.functionalEq"
+      file: "HBFunction/Commutation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.IsEigenfunction.eq_mul_of_functionalEq"
+      file: "HBFunction/Commutation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.isEigenfunction_of_functionalEq"
+      file: "HBFunction/FunctionalUniqueness.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.isEigenfunction_twistedProd"
+      file: "HBFunction/DiffEq.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.taylor_twistedProd"
+      file: "HBFunction/DiffEq.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.taylor_extremal"
+      file: "HBFunction/DiffEq.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.exists_polynomial_taylor"
+      file: "HBFunction/DiffEq.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.zeroExpansion_coeff_mem"
+      file: "HBFunction/ZeroCoefficients.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.spectrumOp_eq"
+      file: "HBFunction/Commutation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.diffOp_integral_exp"
+      file: "HBFunction/Spectrum.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.deriv_mul_deriv_legendreP"
+      file: "HBFunction/Legendre.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.mem_spectrumOp_iff"
+      file: "HBFunction/Spectrum.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.spectrumOp_infinite_discrete"
+      file: "HBFunction/Spectrum.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.spectrumOp_asymptotic"
+      file: "HBFunction/Spectrum.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.IsEigenfunction.exists_legendre"
+      file: "HBFunction/Spectrum.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.kappa_condition"
+      file: "HBFunction/Kappa.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.kappa_condition_twistedProd"
+      file: "HBFunction/Kappa.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.kappa_condition_iff_density"
+      file: "HBFunction/Kappa.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.kappa_condition_iff_series"
+      file: "HBFunction/Kappa.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "HBFunction.square_functionalEq"
+      file: "HBFunction/FourierTransform.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6"]
+      framework: "Claude Code"
+      tool_setup: >-
+        One coordinator session: design, definitions, statements, a proof document per module, the corrected
+        paper. Independent referee agents for the statements and the written proofs. The agents worked on
+        different files with a memory-capped build wrapper; a script checked that no frozen statement changed.
+      cost:
+        wall_time: "about 4.5 hours, 25-26 December 2026 (with a pause)"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only; Lean builds on one Linux workstation"
+      prompting_notes: >-
+        Guides for implementers and reviewers (blueprint/GUIDE_*.md); statements frozen after review.
+    - method: "agent"
+      models: ["claude-sonnet-5-6"]
+      framework: "Claude Code"
+      tool_setup: "Implementers: proofs of the reviewed scaffold from the module documents."
+      cost:
+        wall_time: "included above"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only"
+  spend_usd: "subscription-based usage"
+
+fidelity:
+  divergences: >-
+    Sequences are indexed by n : ℕ, which stands for n + 1 in the survey. The series and products that converge
+    conditionally are limits of partial sums and products. The identity of distributions of Lemma 5.2 is stated with
+    test functions. The added hypotheses are listed in blueprint/README.md.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Independent Claude Opus 5.6 referee agents (reviews/)"
+    - "Joaquim Ortega-Cerdà (author of the source; direction)"
+  notes: >-
+    The definitions, the statements and the proof documents were reviewed before implementation, with numerics. The
+    main statements are checked by lake comparator against the self-contained FourierExtremalChallenge.lean.
+
+alignment:
+  namespace: "FourierExtremal, HBFunction"
+  note: "Definitions: PointEvaluation/Defs.lean, HormanderBernhardsson/Defs.lean, HBFunction/Defs.lean. Correspondence with the survey: README.md."
+
+acknowledgements: >-
+  Mathlib; Tau Ceti (TauCetiProject); leanprover/comparator; the formalization.yaml schema of the
+  mathlib-initiative.

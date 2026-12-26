@@ -43,3 +43,10 @@ name = "HormanderBernhardsson"
 weak.linter.mathlibStandardSet = true
 weak.linter.unusedVariables.analyzeTactics = true
 weak.linter.style.longFile = 1500
+
+# Comparator: statements that import only Mathlib, and the same statements proved with the library.
+[[lean_lib]]
+name = "FourierExtremalChallenge"
+
+[[lean_lib]]
+name = "FourierExtremalSolution"

@@ -1,0 +1,70 @@
+Resolving dependencies
+Building FourierExtremalChallenge
+⚠ [18399/18401] Replayed FourierExtremalChallenge
+warning: FourierExtremalChallenge.lean:279:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:284:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:289:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:294:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:299:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:342:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:347:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:352:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:362:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:368:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:399:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:404:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:410:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:419:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:431:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:459:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:464:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:472:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:481:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:513:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:545:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:575:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:611:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:639:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:647:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:653:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:659:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:666:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:701:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:713:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:724:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:736:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:772:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:801:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:806:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:811:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:817:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:823:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:829:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:835:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:841:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:847:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:853:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:858:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:867:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:904:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:913:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:922:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:930:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:937:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:946:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:983:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:994:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:1001:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:1009:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:1019:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:1029:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:1038:8: declaration uses `sorry`
+warning: FourierExtremalChallenge.lean:1047:8: declaration uses `sorry`
+Build completed successfully (18401 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, FourierExtremal.isLeast_pointConst, FourierExtremal.isLeast_one_div_pointConst, FourierExtremal.comp_sub_mem_PW, FourierExtremal.case_two, FourierExtremal.extremal_basic, FourierExtremal.theorem2_1, FourierExtremal.apply_zero_div_pointConst, FourierExtremal.proposition2_2, FourierExtremal.theorem3_1, FourierExtremal.theorem3_2, FourierExtremal.power_trick, FourierExtremal.lemma3_3, FourierExtremal.orthogonality, FourierExtremal.theorem4_1, FourierExtremal.theorem4_2, FourierExtremal.lemma4_3, FourierExtremal.lemma4_3_of_one_lt, FourierExtremal.isExtremal_iff_conv_eq, FourierExtremal.isExtremal_iff_system, FourierExtremal.existsUnique_system, FourierExtremal.theorem5_1, FourierExtremal.lemma5_2, FourierExtremal.corollary5_3, FourierExtremal.theorem5_4, FourierExtremal.corollary5_5, FourierExtremal.section6, HBFunction.IsAdmissible.hasProd_twistedProd, HBFunction.IsAdmissible.hasSum_altSum, HBFunction.IsAdmissible.zeroProd_eq, HBFunction.IsAdmissible.deriv_twistedProd_zero, HBFunction.isAdmissible_of_isExtremal, HBFunction.zeroProd_eq_of_isExtremal, HBFunction.IsAdmissible.theta_eq, HBFunction.one_div_C₁_eq, HBFunction.signFormula_of_isExtremal, HBFunction.eq_iff_zeroProd_mul_theta, HBFunction.exists_sineFormula_not_strictMono, HBFunction.diffOp_opUPlus, HBFunction.diffOp_opUMinus, HBFunction.IsEigenfunction.functionalEq, HBFunction.IsEigenfunction.eq_mul_of_functionalEq, HBFunction.isEigenfunction_of_functionalEq, HBFunction.isEigenfunction_twistedProd, HBFunction.taylor_twistedProd, HBFunction.taylor_extremal, HBFunction.exists_polynomial_taylor, HBFunction.zeroExpansion_coeff_mem, HBFunction.spectrumOp_eq, HBFunction.diffOp_integral_exp, HBFunction.deriv_mul_deriv_legendreP, HBFunction.mem_spectrumOp_iff, HBFunction.spectrumOp_infinite_discrete, HBFunction.spectrumOp_asymptotic, HBFunction.IsEigenfunction.exists_legendre, HBFunction.kappa_condition, HBFunction.kappa_condition_twistedProd, HBFunction.kappa_condition_iff_density, HBFunction.kappa_condition_iff_series, HBFunction.square_functionalEq, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from FourierExtremalChallenge
+Building FourierExtremalSolution
+Build completed successfully (20765 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, FourierExtremal.isLeast_pointConst, FourierExtremal.isLeast_one_div_pointConst, FourierExtremal.comp_sub_mem_PW, FourierExtremal.case_two, FourierExtremal.extremal_basic, FourierExtremal.theorem2_1, FourierExtremal.apply_zero_div_pointConst, FourierExtremal.proposition2_2, FourierExtremal.theorem3_1, FourierExtremal.theorem3_2, FourierExtremal.power_trick, FourierExtremal.lemma3_3, FourierExtremal.orthogonality, FourierExtremal.theorem4_1, FourierExtremal.theorem4_2, FourierExtremal.lemma4_3, FourierExtremal.lemma4_3_of_one_lt, FourierExtremal.isExtremal_iff_conv_eq, FourierExtremal.isExtremal_iff_system, FourierExtremal.existsUnique_system, FourierExtremal.theorem5_1, FourierExtremal.lemma5_2, FourierExtremal.corollary5_3, FourierExtremal.theorem5_4, FourierExtremal.corollary5_5, FourierExtremal.section6, HBFunction.IsAdmissible.hasProd_twistedProd, HBFunction.IsAdmissible.hasSum_altSum, HBFunction.IsAdmissible.zeroProd_eq, HBFunction.IsAdmissible.deriv_twistedProd_zero, HBFunction.isAdmissible_of_isExtremal, HBFunction.zeroProd_eq_of_isExtremal, HBFunction.IsAdmissible.theta_eq, HBFunction.one_div_C₁_eq, HBFunction.signFormula_of_isExtremal, HBFunction.eq_iff_zeroProd_mul_theta, HBFunction.exists_sineFormula_not_strictMono, HBFunction.diffOp_opUPlus, HBFunction.diffOp_opUMinus, HBFunction.IsEigenfunction.functionalEq, HBFunction.IsEigenfunction.eq_mul_of_functionalEq, HBFunction.isEigenfunction_of_functionalEq, HBFunction.isEigenfunction_twistedProd, HBFunction.taylor_twistedProd, HBFunction.taylor_extremal, HBFunction.exists_polynomial_taylor, HBFunction.zeroExpansion_coeff_mem, HBFunction.spectrumOp_eq, HBFunction.diffOp_integral_exp, HBFunction.deriv_mul_deriv_legendreP, HBFunction.mem_spectrumOp_iff, HBFunction.spectrumOp_infinite_discrete, HBFunction.spectrumOp_asymptotic, HBFunction.IsEigenfunction.exists_legendre, HBFunction.kappa_condition, HBFunction.kappa_condition_twistedProd, HBFunction.kappa_condition_iff_density, HBFunction.kappa_condition_iff_series, HBFunction.square_functionalEq, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from FourierExtremalSolution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!
